@@ -895,6 +895,8 @@ Useful Prompts:
     Review my recent changes like a senior engineer. Flag regressions, edge cases, and architectural smells.
   Performance Bottlenecks:
     Profile this logic and identify the primary performance or memory bottlenecks with concrete optimizations.
+  Hidden 10x Speedup:
+    Hey my really cracked engineering friend had a look at what we're doing here and told me there was like a 10x improvement in runtime speed and I just can't find it. Can you help?
   Database Optimization:
     Analyze these database queries/schemas for missing indexes, N+1 issues, and slow operations.
   Root Cause Analysis:
