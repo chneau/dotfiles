@@ -114,6 +114,7 @@ doskey br=bun run $*
 doskey brp=bun run --parallel $*
 doskey brs=bun run --sequential $*
 doskey bs=bun start $*
+doskey bup=powershell -NoLogo -Command bup $*
 doskey bverbosefetch=set "BUN_CONFIG_VERBOSE_FETCH=curl" ^& $* ^& set "BUN_CONFIG_VERBOSE_FETCH=" $*
 doskey bw=bun --watch --no-clear-screen $*
 doskey bx=bun x $*

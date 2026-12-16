@@ -37,7 +37,7 @@ brp = "bun run --parallel"
 brs = "bun run --sequential"
 bs = "bun start"
 btop = { sh = "btop || bpytop" }
-bup = { sh = "(export NO_INPUT=1 NO_PAGER=1 NONINTERACTIVE=1; zi update --all --parallel --quiet --no-pager </dev/null & brew upgrade --yes --quiet </dev/null & bun upgrade </dev/null & updateall </dev/null & updatebashrc </dev/null & uv self update </dev/null & uv tool upgrade --all </dev/null & x upgrade </dev/null & omp update </dev/null & agy update </dev/null & wait); zinit cclear" }
+bup = { sh = "(export NO_INPUT=1 NO_PAGER=1 NONINTERACTIVE=1; zi update --all --parallel --quiet --no-pager </dev/null & brew upgrade --yes --quiet </dev/null & bun upgrade </dev/null & updateall </dev/null & updatebashrc </dev/null & uv self update </dev/null & uv tool upgrade --all </dev/null & x upgrade </dev/null & omp update </dev/null & agy update </dev/null & wait); zinit cclear", cmd = "powershell -NoLogo -Command bup" }
 bverbosefetch = { sh = "BUN_CONFIG_VERBOSE_FETCH=curl ", cmd = "set \"BUN_CONFIG_VERBOSE_FETCH=curl\" ^& $* ^& set \"BUN_CONFIG_VERBOSE_FETCH=\"", ps1 = "BUN_CONFIG_VERBOSE_FETCH=curl " }
 bw = "bun --watch --no-clear-screen"
 bx = "bun x"
@@ -628,6 +628,24 @@ Useful Prompts:
   UX Heuristic Review:
     Critique this interface against Nielsen's usability heuristics and rank the top fixes by impact.
 "@
+}
+'''
+
+[functions.bup]
+ps1 = '''
+function bup {
+    updateprofile
+    $jobs = @(
+        Start-Job { winget upgrade --all --silent --disable-interactivity --accept-package-agreements --accept-source-agreements }
+        Start-Job { bun upgrade }
+        Start-Job { uv self update }
+        Start-Job { uv tool upgrade --all }
+        Start-Job { x upgrade }
+        Start-Job { omp update }
+        Start-Job { agy update }
+    )
+    $jobs | Wait-Job | Receive-Job
+    $jobs | Remove-Job
 }
 '''
 

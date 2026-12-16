@@ -939,6 +939,20 @@ Useful Prompts:
     Critique this interface against Nielsen's usability heuristics and rank the top fixes by impact.
 "@
 }
+function bup {
+    updateprofile
+    $jobs = @(
+        Start-Job { winget upgrade --all --silent --disable-interactivity --accept-package-agreements --accept-source-agreements }
+        Start-Job { bun upgrade }
+        Start-Job { uv self update }
+        Start-Job { uv tool upgrade --all }
+        Start-Job { x upgrade }
+        Start-Job { omp update }
+        Start-Job { agy update }
+    )
+    $jobs | Wait-Job | Receive-Job
+    $jobs | Remove-Job
+}
 function bverbosefetch {
     if (-not $args) { Write-Error "Usage: bverbosefetch <command> [args...]"; return }
     $previous = $env:BUN_CONFIG_VERBOSE_FETCH
