@@ -37,7 +37,7 @@ brp = "bun run --parallel"
 brs = "bun run --sequential"
 bs = "bun start"
 btop = { sh = "btop || bpytop" }
-bup = { sh = "(NO_INPUT=1 NO_PAGER=1 zi update --all --parallel --quiet --no-pager </dev/null & NONINTERACTIVE=1 brew upgrade --yes --quiet </dev/null & bun upgrade </dev/null & npmig </dev/null & updateall & updatebashrc </dev/null & dotnetig </dev/null & uv self update </dev/null & uv tool upgrade --all </dev/null & x upgrade </dev/null & wait); zinit cclear" }
+bup = { sh = "(export NO_INPUT=1 NO_PAGER=1 NONINTERACTIVE=1; zi update --all --parallel --quiet --no-pager </dev/null & brew upgrade --yes --quiet </dev/null & bun upgrade </dev/null & updateall </dev/null & updatebashrc </dev/null & uv self update </dev/null & uv tool upgrade --all </dev/null & x upgrade </dev/null & omp update </dev/null & agy update </dev/null & wait); zinit cclear" }
 bverbosefetch = { sh = "BUN_CONFIG_VERBOSE_FETCH=curl ", cmd = "set \"BUN_CONFIG_VERBOSE_FETCH=curl\" ^& $* ^& set \"BUN_CONFIG_VERBOSE_FETCH=\"", ps1 = "BUN_CONFIG_VERBOSE_FETCH=curl " }
 bw = "bun --watch --no-clear-screen"
 bx = "bun x"
