@@ -37,7 +37,7 @@ brp = "bun run --parallel"
 brs = "bun run --sequential"
 bs = "bun start"
 btop = { sh = "btop || bpytop" }
-bup = { sh = "(export NO_INPUT=1 NO_PAGER=1 NONINTERACTIVE=1; zi update --all --parallel --quiet --no-pager </dev/null & brew upgrade --yes --quiet </dev/null & bun upgrade </dev/null & updateall </dev/null & updatebashrc </dev/null & uv self update </dev/null & uv tool upgrade --all </dev/null & x upgrade </dev/null & omp update </dev/null & agy update </dev/null & wait); zinit cclear", cmd = "powershell -NoLogo -Command bup" }
+bup = { cmd = "powershell -NoLogo -Command bup" }
 bverbosefetch = { sh = "BUN_CONFIG_VERBOSE_FETCH=curl ", cmd = "set \"BUN_CONFIG_VERBOSE_FETCH=curl\" ^& $* ^& set \"BUN_CONFIG_VERBOSE_FETCH=\"", ps1 = "BUN_CONFIG_VERBOSE_FETCH=curl " }
 bw = "bun --watch --no-clear-screen"
 bx = "bun x"
@@ -632,20 +632,372 @@ Useful Prompts:
 '''
 
 [functions.bup]
+sh = '''
+bup() {
+  (
+    export NO_INPUT=1 NO_PAGER=1 NONINTERACTIVE=1 CI=1 DEBIAN_FRONTEND=noninteractive UCF_FORCE_CONFFOLD=1
+
+    # Common tool locations, for non-login shells without the profile PATH.
+    for _bup_d in "$HOME/.local/bin" "$HOME/.bun/bin" "$HOME/.cargo/bin" "$HOME/.dotnet" "$HOME/.dotnet/tools" "$HOME/go/bin" "$HOME/bin" /home/linuxbrew/.linuxbrew/bin /home/linuxbrew/.linuxbrew/sbin /usr/local/bin /usr/sbin /sbin; do
+      [ -d "$_bup_d" ] || continue
+      case ":$PATH:" in
+        *":$_bup_d:"*) ;;
+        *) PATH="$PATH:$_bup_d" ;;
+      esac
+    done
+    export PATH
+
+    have() { command -v "$1" >/dev/null 2>&1; }
+
+    _bup_is_termux=0
+    case "${HOME:-}:${PREFIX:-}" in *com.termux*) _bup_is_termux=1 ;; esac
+
+    SUDO=
+    if [ "$(id -u)" = 0 ]; then
+      :
+    elif [ "$_bup_is_termux" = 1 ]; then
+      :
+    elif have sudo; then
+      if sudo -n true 2>/dev/null || { [ -t 0 ] && sudo -v; }; then
+        SUDO=sudo
+      fi
+    elif have doas; then
+      SUDO=doas
+    fi
+
+    asroot() {
+      if [ "$(id -u)" = 0 ]; then
+        "$@"
+      elif [ -n "$SUDO" ]; then
+        "$SUDO" "$@"
+      else
+        return 1
+      fi
+    }
+    can_root() { [ "$(id -u)" = 0 ] || [ -n "$SUDO" ]; }
+
+    _bup_termux() { pkg update && pkg upgrade -y; }
+    _bup_apt() {
+      asroot apt-get update &&
+      asroot apt-get -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" --auto-remove --purge full-upgrade
+    }
+    _bup_apk() { asroot apk update && asroot apk upgrade; }
+    _bup_zypper() {
+      asroot zypper --non-interactive refresh &&
+      asroot zypper --non-interactive update
+    }
+    _bup_pipx() {
+      _bup_pipx_rc=0
+      pipx upgrade-shared || _bup_pipx_rc=1
+      pipx upgrade-all || _bup_pipx_rc=1
+      return "$_bup_pipx_rc"
+    }
+    _bup_steamos() {
+      asroot steamos-update
+      _bup_rc=$?
+      case "$_bup_rc" in 0|7|8) return 0 ;; *) return "$_bup_rc" ;; esac
+    }
+    _bup_opkg() {
+      asroot opkg update || return 1
+      _bup_pkgs=$(opkg list-upgradable | awk '{print $1}')
+      [ -n "$_bup_pkgs" ] || { echo "opkg: nothing to upgrade"; return 0; }
+      echo "$_bup_pkgs" | asroot sh -c 'xargs opkg upgrade'
+    }
+    _bup_dotfiles() {
+      _bup_url="https://raw.githubusercontent.com/chneau/dotfiles/master/bootstrap.sh?$(date +%s)"
+      if have curl; then
+        _bup_fetched=$(curl -H "Cache-Control: no-cache, no-store" -fsSL "$_bup_url") || return 1
+      elif have wget; then
+        _bup_fetched=$(wget --no-cookies --no-cache -qO - "$_bup_url") || return 1
+      else
+        echo "bup: neither curl nor wget found"
+        return 1
+      fi
+      printf '%s\n' "$_bup_fetched" | sh
+    }
+
+    _bup_tmp=$(mktemp -d 2>/dev/null) || _bup_tmp="${TMPDIR:-/tmp}/bup.$$"
+    mkdir -p "$_bup_tmp" || exit 1
+    _bup_n=0
+
+    run() {
+      _bup_label=$1
+      shift
+      _bup_n=$((_bup_n + 1))
+      "$@" >"$_bup_tmp/$_bup_n.log" 2>&1 </dev/null &
+      eval "_bup_pid_$_bup_n=\$!"
+      eval "_bup_name_$_bup_n=\$_bup_label"
+    }
+
+    # System package manager.
+    if [ "$_bup_is_termux" = 1 ]; then
+      if have pkg; then run termux _bup_termux; fi
+    elif have steamos-update; then
+      if can_root; then run steamos _bup_steamos; fi
+    elif can_root; then
+      if have apt-get; then run apt _bup_apt
+      elif have apk; then run apk _bup_apk
+      elif have pacman; then run pacman asroot pacman -Syu --noconfirm
+      elif have dnf; then run dnf asroot dnf upgrade -y --refresh
+      elif have yum; then run yum asroot yum update -y
+      elif have zypper; then run zypper _bup_zypper
+      elif have xbps-install; then run xbps asroot xbps-install -Suy
+      elif have eopkg; then run eopkg asroot eopkg upgrade -y
+      elif have opkg; then run opkg _bup_opkg
+      fi
+    fi
+
+    # Cross-distro package managers.
+    if have brew; then run brew brew upgrade --yes --quiet; fi
+    if have flatpak; then run flatpak flatpak update -y --noninteractive; fi
+    if can_root && have snap; then run snap asroot snap refresh; fi
+
+    # User toolchains.
+    if have uv; then
+      run uv-self uv self update
+      run uv-tools uv tool upgrade --all
+    fi
+    if have bun; then run bun bun upgrade; fi
+    if have rustup; then run rustup rustup update; fi
+    if have pipx; then run pipx _bup_pipx; fi
+    if have deno; then run deno deno upgrade; fi
+    if have x; then run x x upgrade; fi
+    if have omp; then run omp omp update; fi
+    if have agy; then run agy agy update; fi
+    if have zinit; then run zinit zinit update --all --parallel --quiet --no-pager; fi
+
+    if [ -f "$HOME/.aliases" ]; then run dotfiles _bup_dotfiles; fi
+
+    if [ "$_bup_n" -gt 0 ]; then
+      printf 'bup: %s tasks\n' "$_bup_n"
+    else
+      printf 'bup: nothing to update\n'
+    fi
+
+    _bup_rc=0
+    _bup_i=0
+    while [ "$_bup_i" -lt "$_bup_n" ]; do
+      _bup_i=$((_bup_i + 1))
+      eval "_bup_name=\$_bup_name_$_bup_i"
+      eval "_bup_pid=\$_bup_pid_$_bup_i"
+      if wait "$_bup_pid"; then
+        printf '  ok   %s\n' "$_bup_name"
+      else
+        _bup_rc=1
+        printf '  FAIL %s\n' "$_bup_name"
+        tail -n 20 "$_bup_tmp/$_bup_i.log" | sed 's/^/       /'
+      fi
+    done
+    rm -rf "$_bup_tmp"
+
+    if have zinit; then zinit cclear >/dev/null 2>&1 || true; fi
+    exit "$_bup_rc"
+  )
+}
+'''
 ps1 = '''
 function bup {
     updateprofile
     $jobs = @(
-        Start-Job { winget upgrade --all --silent --disable-interactivity --accept-package-agreements --accept-source-agreements }
-        Start-Job { bun upgrade }
-        Start-Job { uv self update }
-        Start-Job { uv tool upgrade --all }
-        Start-Job { x upgrade }
-        Start-Job { omp update }
-        Start-Job { agy update }
+        Start-Job { if (Get-Command winget -ErrorAction SilentlyContinue) { winget upgrade --all --silent --disable-interactivity --accept-package-agreements --accept-source-agreements } }
+        Start-Job { if (Get-Command choco -ErrorAction SilentlyContinue) { choco upgrade all -y } }
+        Start-Job { if (Get-Command scoop -ErrorAction SilentlyContinue) { scoop update * } }
+        Start-Job { if (Get-Command bun -ErrorAction SilentlyContinue) { bun upgrade } }
+        Start-Job { if (Get-Command uv -ErrorAction SilentlyContinue) { uv self update } }
+        Start-Job { if (Get-Command uv -ErrorAction SilentlyContinue) { uv tool upgrade --all } }
+        Start-Job { if (Get-Command rustup -ErrorAction SilentlyContinue) { rustup update } }
+        Start-Job { if (Get-Command npm -ErrorAction SilentlyContinue) { npm update -g --no-fund --no-audit } }
+        Start-Job { if (Get-Command pipx -ErrorAction SilentlyContinue) { pipx upgrade-shared; pipx upgrade-all } }
+        Start-Job { if (Get-Command deno -ErrorAction SilentlyContinue) { deno upgrade } }
+        Start-Job { if (Get-Command x -ErrorAction SilentlyContinue) { x upgrade } }
+        Start-Job { if (Get-Command omp -ErrorAction SilentlyContinue) { omp update } }
+        Start-Job { if (Get-Command agy -ErrorAction SilentlyContinue) { agy update } }
     )
     $jobs | Wait-Job | Receive-Job
     $jobs | Remove-Job
+}
+'''
+
+[functions.bupall]
+sh = '''
+bupall() {
+  (
+    export NO_PAGER=1 CI=1
+
+    have() { command -v "$1" >/dev/null 2>&1; }
+
+    _ba_bup_src=$(typeset -f bup 2>/dev/null | sed 's/^[[:space:]]*function \([A-Za-z_][A-Za-z0-9_]*\) *()/\1 ()/') || _ba_bup_src=
+    if [ -z "$_ba_bup_src" ]; then
+      echo "bupall: bup function not loaded" >&2
+      exit 1
+    fi
+
+    _ba_tmp=$(mktemp -d 2>/dev/null) || _ba_tmp="${TMPDIR:-/tmp}/bupall.$$"
+    mkdir -p "$_ba_tmp" || exit 1
+    _ba_targets="$_ba_tmp/targets"
+    _ba_seen_names="$_ba_tmp/seen_names"
+    _ba_seen_hosts="$_ba_tmp/seen_hosts"
+    : > "$_ba_targets"
+    : > "$_ba_seen_names"
+    : > "$_ba_seen_hosts"
+
+    _ba_self_name=$(hostname 2>/dev/null || echo local)
+    printf '%s|local|local|local\n' "$_ba_self_name" >> "$_ba_targets"
+    printf '%s\n' "$_ba_self_name" >> "$_ba_seen_names"
+
+    if have tailscale; then
+      _ba_self_ip=$(tailscale ip -4 2>/dev/null | head -n 1)
+      tailscale status 2>/dev/null | awk -v self="$_ba_self_ip" '$1 ~ /^100\./ && $1 != self { print $2 "|tailnet|" $1 "|" $4 }' > "$_ba_tmp/tailnet"
+      while IFS='|' read -r _ba_name _ba_kind _ba_ip _ba_tos; do
+        [ -n "$_ba_name" ] || continue
+        printf '%s\n' "$_ba_name" >> "$_ba_seen_names"
+        case "$_ba_tos" in
+          windows|Windows) _ba_tos=windows ;;
+          *) _ba_tos=posix ;;
+        esac
+        printf '%s|tailnet|%s|%s\n' "$_ba_name" "$_ba_ip" "$_ba_tos" >> "$_ba_targets"
+      done < "$_ba_tmp/tailnet"
+    fi
+
+    if [ -f "$HOME/.ssh/config" ]; then
+      awk 'tolower($1)=="host" { for (i=2; i<=NF; i++) if ($i !~ /[*?!]/) print $i }' "$HOME/.ssh/config" > "$_ba_tmp/ssh_hosts"
+      # Reserve hostnames of aliases already covered by tailnet peers.
+      while IFS= read -r _ba_h; do
+        [ -n "$_ba_h" ] || continue
+        if grep -qxF "$_ba_h" "$_ba_seen_names"; then
+          _ba_hn=$(ssh -G "$_ba_h" 2>/dev/null | awk '$1=="hostname" { print $2; exit }')
+          [ -n "$_ba_hn" ] && printf '%s\n' "$_ba_hn" >> "$_ba_seen_hosts"
+        fi
+      done < "$_ba_tmp/ssh_hosts"
+      while IFS= read -r _ba_h; do
+        [ -n "$_ba_h" ] || continue
+        grep -qxF "$_ba_h" "$_ba_seen_names" && continue
+        _ba_hn=$(ssh -G "$_ba_h" 2>/dev/null | awk '$1=="hostname" { print $2; exit }')
+        [ -n "$_ba_hn" ] || _ba_hn=$_ba_h
+        if grep -qxF "$_ba_hn" "$_ba_seen_hosts"; then
+          continue
+        fi
+        printf '%s\n' "$_ba_hn" >> "$_ba_seen_hosts"
+        printf '%s\n' "$_ba_h" >> "$_ba_seen_names"
+        printf '%s|ssh|%s|auto\n' "$_ba_h" "$_ba_h" >> "$_ba_targets"
+      done < "$_ba_tmp/ssh_hosts"
+    fi
+
+    if [ "$(id -u)" != 0 ] && have sudo; then
+      case "${HOME:-}" in
+        *com.termux*) ;;
+        *)
+          if ! sudo -n true 2>/dev/null && [ -t 0 ]; then
+            sudo -v || true
+          fi
+          ;;
+      esac
+    fi
+
+    _ba_ssh() {
+      ssh -o BatchMode=yes -o ConnectTimeout=4 -o StrictHostKeyChecking=accept-new "$@"
+    }
+
+    _ba_worker() {
+      _ba_w_name=$1
+      _ba_w_kind=$2
+      _ba_w_val=$3
+      _ba_w_os=$4
+
+      if [ "$_ba_w_kind" = local ]; then
+        bup
+        return $?
+      fi
+
+      _ba_dest=
+      if [ "$_ba_w_kind" = tailnet ]; then
+        for _ba_u in "${USER:-}" root deck; do
+          [ -n "$_ba_u" ] || continue
+          _ba_cand="$_ba_u@$_ba_w_val"
+          if _ba_ssh "$_ba_cand" "echo __bup_ok__" 2>/dev/null | grep -q "__bup_ok__"; then
+            _ba_dest=$_ba_cand
+            break
+          fi
+        done
+        if [ -z "$_ba_dest" ]; then
+          echo "unreachable (tried ${USER:-c}, root, deck)"
+          return 125
+        fi
+      else
+        _ba_dest=$_ba_w_val
+        if ! _ba_ssh "$_ba_dest" "echo __bup_ok__" 2>/dev/null | grep -q "__bup_ok__"; then
+          echo "unreachable"
+          return 125
+        fi
+      fi
+
+      if [ "$_ba_w_os" = auto ]; then
+        _ba_uname=$(_ba_ssh "$_ba_dest" 'uname -s' 2>/dev/null | head -n 1)
+        case "$_ba_uname" in
+          Linux|Darwin|FreeBSD|OpenBSD|NetBSD|SunOS|Android) _ba_w_os=posix ;;
+          *) _ba_w_os=windows ;;
+        esac
+      fi
+
+      if [ "$_ba_w_os" = windows ]; then
+        _ba_ssh "$_ba_dest" "powershell -NoProfile -NonInteractive -Command -" <<'__BUPALL_PS__'
+$ErrorActionPreference = 'Continue'
+try {
+    Invoke-Expression (Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/chneau/dotfiles/master/bootstrap.ps1' -Headers @{ 'Cache-Control' = 'no-cache' })
+} catch {
+    Write-Error $_
+    exit 1
+}
+bup
+__BUPALL_PS__
+        return $?
+      fi
+
+      printf 'unalias bup 2>/dev/null\n%s\nbup\n' "$_ba_bup_src" | _ba_ssh "$_ba_dest" 'sh -s'
+      return $?
+    }
+
+    _ba_n=0
+    while IFS='|' read -r _ba_name _ba_kind _ba_val _ba_os; do
+      [ -n "$_ba_name" ] || continue
+      if [ "$#" -gt 0 ]; then
+        _ba_sel=0
+        for _ba_arg in "$@"; do
+          if [ "$_ba_arg" = "$_ba_name" ] || [ "$_ba_arg" = "$_ba_val" ]; then
+            _ba_sel=1
+          fi
+        done
+        [ "$_ba_sel" = 1 ] || continue
+      fi
+      _ba_n=$((_ba_n + 1))
+      printf '%s\n' "$_ba_name" > "$_ba_tmp/$_ba_n.name"
+      ( _ba_worker "$_ba_name" "$_ba_kind" "$_ba_val" "$_ba_os"; echo $? > "$_ba_tmp/$_ba_n.rc" ) > "$_ba_tmp/$_ba_n.log" 2>&1 &
+      eval "_ba_pid_$_ba_n=\$!"
+    done < "$_ba_targets"
+
+    printf 'bupall: %s targets\n' "$_ba_n"
+
+    _ba_rc=0
+    _ba_i=0
+    while [ "$_ba_i" -lt "$_ba_n" ]; do
+      _ba_i=$((_ba_i + 1))
+      eval "_ba_pid=\$_ba_pid_$_ba_i"
+      wait "$_ba_pid" 2>/dev/null
+      _ba_code=$(cat "$_ba_tmp/$_ba_i.rc" 2>/dev/null)
+      _ba_name=$(cat "$_ba_tmp/$_ba_i.name")
+      if [ "$_ba_code" = 0 ]; then
+        printf '  ok   %s\n' "$_ba_name"
+      elif [ "$_ba_code" = 125 ]; then
+        printf '  skip %s\n' "$_ba_name"
+      else
+        _ba_rc=1
+        printf '  FAIL %s\n' "$_ba_name"
+        tail -n 20 "$_ba_tmp/$_ba_i.log" | sed 's/^/       /'
+      fi
+    done
+    rm -rf "$_ba_tmp"
+    exit "$_ba_rc"
+  )
 }
 '''
 

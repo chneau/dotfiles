@@ -942,13 +942,19 @@ Useful Prompts:
 function bup {
     updateprofile
     $jobs = @(
-        Start-Job { winget upgrade --all --silent --disable-interactivity --accept-package-agreements --accept-source-agreements }
-        Start-Job { bun upgrade }
-        Start-Job { uv self update }
-        Start-Job { uv tool upgrade --all }
-        Start-Job { x upgrade }
-        Start-Job { omp update }
-        Start-Job { agy update }
+        Start-Job { if (Get-Command winget -ErrorAction SilentlyContinue) { winget upgrade --all --silent --disable-interactivity --accept-package-agreements --accept-source-agreements } }
+        Start-Job { if (Get-Command choco -ErrorAction SilentlyContinue) { choco upgrade all -y } }
+        Start-Job { if (Get-Command scoop -ErrorAction SilentlyContinue) { scoop update * } }
+        Start-Job { if (Get-Command bun -ErrorAction SilentlyContinue) { bun upgrade } }
+        Start-Job { if (Get-Command uv -ErrorAction SilentlyContinue) { uv self update } }
+        Start-Job { if (Get-Command uv -ErrorAction SilentlyContinue) { uv tool upgrade --all } }
+        Start-Job { if (Get-Command rustup -ErrorAction SilentlyContinue) { rustup update } }
+        Start-Job { if (Get-Command npm -ErrorAction SilentlyContinue) { npm update -g --no-fund --no-audit } }
+        Start-Job { if (Get-Command pipx -ErrorAction SilentlyContinue) { pipx upgrade-shared; pipx upgrade-all } }
+        Start-Job { if (Get-Command deno -ErrorAction SilentlyContinue) { deno upgrade } }
+        Start-Job { if (Get-Command x -ErrorAction SilentlyContinue) { x upgrade } }
+        Start-Job { if (Get-Command omp -ErrorAction SilentlyContinue) { omp update } }
+        Start-Job { if (Get-Command agy -ErrorAction SilentlyContinue) { agy update } }
     )
     $jobs | Wait-Job | Receive-Job
     $jobs | Remove-Job
