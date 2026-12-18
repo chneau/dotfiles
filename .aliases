@@ -1094,7 +1094,7 @@ bup() {
     elif [ "$_bup_is_termux" = 1 ]; then
       :
     elif have sudo; then
-      if sudo -n true 2>/dev/null || { [ -t 0 ] && sudo -v; }; then
+      if command sudo -n true 2>/dev/null || { [ -t 0 ] && command sudo -v; }; then
         SUDO=sudo
       fi
     elif have doas; then
@@ -1124,9 +1124,53 @@ bup() {
     }
     _bup_pipx() {
       _bup_pipx_rc=0
-      pipx upgrade-shared || _bup_pipx_rc=1
+      if pipx --help 2>&1 | command grep -q 'upgrade-shared'; then
+        pipx upgrade-shared || _bup_pipx_rc=1
+      fi
       pipx upgrade-all || _bup_pipx_rc=1
       return "$_bup_pipx_rc"
+    }
+    _bup_bun() {
+      _bup_bun_tmp=$(mktemp -d 2>/dev/null) || { bun upgrade; return $?; }
+      TMPDIR="$_bup_bun_tmp" bun upgrade
+      _bup_rc=$?
+      rm -rf "$_bup_bun_tmp"
+      return "$_bup_rc"
+    }
+    _bup_brew() {
+      _bup_bp=$(brew --prefix 2>/dev/null)
+      if [ -n "$_bup_bp" ] && [ ! -w "$_bup_bp/Cellar" ]; then
+        case "$_bup_bp" in
+          /home/*|"$HOME"/*)
+            if can_root; then
+              echo "bup: fixing ownership of $_bup_bp"
+              asroot chown -R "$(id -u):$(id -g)" "$_bup_bp" || return 1
+            else
+              echo "bup: $_bup_bp is not writable" >&2
+              return 1
+            fi
+            ;;
+          *)
+            echo "bup: $_bup_bp is not writable" >&2
+            return 1
+            ;;
+        esac
+      fi
+      _bup_brew_log=$(mktemp 2>/dev/null) || { brew upgrade --yes --quiet; return $?; }
+      brew upgrade --yes --quiet >"$_bup_brew_log" 2>&1
+      _bup_rc=$?
+      command cat "$_bup_brew_log"
+      if [ "$_bup_rc" != 0 ]; then
+        if command grep -q 'brew unpin' "$_bup_brew_log"; then
+          echo "bup: brew upgrade blocked by pinned formulae; skipping"
+          _bup_rc=0
+        elif command grep -q 'brew link' "$_bup_brew_log" && [ -z "$(brew outdated 2>/dev/null)" ]; then
+          echo "bup: brew upgraded, but a link step failed"
+          _bup_rc=0
+        fi
+      fi
+      rm -f "$_bup_brew_log"
+      return "$_bup_rc"
     }
     _bup_steamos() {
       asroot steamos-update
@@ -1153,7 +1197,7 @@ bup() {
     }
 
     _bup_tmp=$(mktemp -d 2>/dev/null) || _bup_tmp="${TMPDIR:-/tmp}/bup.$$"
-    mkdir -p "$_bup_tmp" || exit 1
+    command mkdir -p "$_bup_tmp" || exit 1
     _bup_n=0
 
     run() {
@@ -1169,7 +1213,11 @@ bup() {
     if [ "$_bup_is_termux" = 1 ]; then
       if have pkg; then run termux _bup_termux; fi
     elif have steamos-update; then
-      if can_root; then run steamos _bup_steamos; fi
+      if can_root; then
+        run steamos _bup_steamos
+      else
+        echo "bup: no passwordless sudo; skipping SteamOS update"
+      fi
     elif can_root; then
       if have apt-get; then run apt _bup_apt
       elif have apk; then run apk _bup_apk
@@ -1181,10 +1229,14 @@ bup() {
       elif have eopkg; then run eopkg asroot eopkg upgrade -y
       elif have opkg; then run opkg _bup_opkg
       fi
+    else
+      if have apt-get || have apk || have pacman || have dnf || have yum || have zypper || have xbps-install || have eopkg || have opkg; then
+        echo "bup: no passwordless sudo; skipping system packages"
+      fi
     fi
 
     # Cross-distro package managers.
-    if have brew; then run brew brew upgrade --yes --quiet; fi
+    if have brew; then run brew _bup_brew; fi
     if have flatpak; then run flatpak flatpak update -y --noninteractive; fi
     if can_root && have snap; then run snap asroot snap refresh; fi
 
@@ -1193,7 +1245,7 @@ bup() {
       run uv-self uv self update
       run uv-tools uv tool upgrade --all
     fi
-    if have bun; then run bun bun upgrade; fi
+    if have bun; then run bun _bup_bun; fi
     if have rustup; then run rustup rustup update; fi
     if have pipx; then run pipx _bup_pipx; fi
     if have deno; then run deno deno upgrade; fi
@@ -1217,10 +1269,16 @@ bup() {
       eval "_bup_name=\$_bup_name_$_bup_i"
       eval "_bup_pid=\$_bup_pid_$_bup_i"
       if wait "$_bup_pid"; then
-        printf '  ok   %s\n' "$_bup_name"
+        _bup_note=$(command grep '^bup: ' "$_bup_tmp/$_bup_i.log" 2>/dev/null | head -n 1)
+        if [ -n "$_bup_note" ]; then
+          printf '  ok   %s (%s)\n' "$_bup_name" "${_bup_note#bup: }"
+        else
+          printf '  ok   %s\n' "$_bup_name"
+        fi
       else
         _bup_rc=1
         printf '  FAIL %s\n' "$_bup_name"
+        command grep -iE 'error|fail|denied|cannot|unable|invalid|usage|unpin|not found' "$_bup_tmp/$_bup_i.log" | tail -n 20 | sed 's/^/       /'
         tail -n 20 "$_bup_tmp/$_bup_i.log" | sed 's/^/       /'
       fi
     done
@@ -1243,7 +1301,7 @@ bupall() {
     fi
 
     _ba_tmp=$(mktemp -d 2>/dev/null) || _ba_tmp="${TMPDIR:-/tmp}/bupall.$$"
-    mkdir -p "$_ba_tmp" || exit 1
+    command mkdir -p "$_ba_tmp" || exit 1
     _ba_targets="$_ba_tmp/targets"
     _ba_seen_names="$_ba_tmp/seen_names"
     _ba_seen_hosts="$_ba_tmp/seen_hosts"
@@ -1274,17 +1332,17 @@ bupall() {
       # Reserve hostnames of aliases already covered by tailnet peers.
       while IFS= read -r _ba_h; do
         [ -n "$_ba_h" ] || continue
-        if grep -qxF "$_ba_h" "$_ba_seen_names"; then
+        if command grep -qxF "$_ba_h" "$_ba_seen_names"; then
           _ba_hn=$(ssh -G "$_ba_h" 2>/dev/null | awk '$1=="hostname" { print $2; exit }')
           [ -n "$_ba_hn" ] && printf '%s\n' "$_ba_hn" >> "$_ba_seen_hosts"
         fi
       done < "$_ba_tmp/ssh_hosts"
       while IFS= read -r _ba_h; do
         [ -n "$_ba_h" ] || continue
-        grep -qxF "$_ba_h" "$_ba_seen_names" && continue
+        command grep -qxF "$_ba_h" "$_ba_seen_names" && continue
         _ba_hn=$(ssh -G "$_ba_h" 2>/dev/null | awk '$1=="hostname" { print $2; exit }')
         [ -n "$_ba_hn" ] || _ba_hn=$_ba_h
-        if grep -qxF "$_ba_hn" "$_ba_seen_hosts"; then
+        if command grep -qxF "$_ba_hn" "$_ba_seen_hosts"; then
           continue
         fi
         printf '%s\n' "$_ba_hn" >> "$_ba_seen_hosts"
@@ -1297,8 +1355,8 @@ bupall() {
       case "${HOME:-}" in
         *com.termux*) ;;
         *)
-          if ! sudo -n true 2>/dev/null && [ -t 0 ]; then
-            sudo -v || true
+          if ! command sudo -n true 2>/dev/null && [ -t 0 ]; then
+            command sudo -v || true
           fi
           ;;
       esac
@@ -1324,7 +1382,7 @@ bupall() {
         for _ba_u in "${USER:-}" root deck; do
           [ -n "$_ba_u" ] || continue
           _ba_cand="$_ba_u@$_ba_w_val"
-          if _ba_ssh "$_ba_cand" "echo __bup_ok__" 2>/dev/null | grep -q "__bup_ok__"; then
+          if _ba_ssh "$_ba_cand" "echo __bup_ok__" 2>/dev/null | command grep -q "__bup_ok__"; then
             _ba_dest=$_ba_cand
             break
           fi
@@ -1335,7 +1393,7 @@ bupall() {
         fi
       else
         _ba_dest=$_ba_w_val
-        if ! _ba_ssh "$_ba_dest" "echo __bup_ok__" 2>/dev/null | grep -q "__bup_ok__"; then
+        if ! _ba_ssh "$_ba_dest" "echo __bup_ok__" 2>/dev/null | command grep -q "__bup_ok__"; then
           echo "unreachable"
           return 125
         fi
@@ -1402,7 +1460,7 @@ __BUPALL_PS__
       else
         _ba_rc=1
         printf '  FAIL %s\n' "$_ba_name"
-        tail -n 20 "$_ba_tmp/$_ba_i.log" | sed 's/^/       /'
+        sed 's/^/       /' "$_ba_tmp/$_ba_i.log"
       fi
     done
     rm -rf "$_ba_tmp"
