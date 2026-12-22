@@ -946,6 +946,14 @@ function bup {
         Start-Job { if (Get-Command choco -ErrorAction SilentlyContinue) { choco upgrade all -y } }
         Start-Job { if (Get-Command scoop -ErrorAction SilentlyContinue) { scoop update * } }
         Start-Job { if (Get-Command bun -ErrorAction SilentlyContinue) { bun upgrade } }
+        Start-Job {
+            if (Get-Command paseo -ErrorAction SilentlyContinue) {
+                if (Get-Command bun -ErrorAction SilentlyContinue) { bun install -g @getpaseo/cli@latest }
+                $status = paseo status 2>$null | Out-String
+                if ($status -match '(?m)^localDaemon:\s+running') { paseo restart }
+                paseo *> $null
+            }
+        }
         Start-Job { if (Get-Command uv -ErrorAction SilentlyContinue) { uv self update } }
         Start-Job { if (Get-Command uv -ErrorAction SilentlyContinue) { uv tool upgrade --all } }
         Start-Job { if (Get-Command rustup -ErrorAction SilentlyContinue) { rustup update } }

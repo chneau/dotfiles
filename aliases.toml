@@ -701,6 +701,14 @@ bup() {
       rm -rf "$_bup_bun_tmp"
       return "$_bup_rc"
     }
+    _bup_paseo() {
+      bun install -g @getpaseo/cli@latest || return 1
+      if paseo status 2>/dev/null | command grep -q '^localDaemon: running'; then
+        paseo restart || return 1
+      fi
+      # Bare `paseo` starts/ensures the daemon; keep its pairing link out of logs.
+      paseo >/dev/null
+    }
     _bup_brew() {
       _bup_bp=$(brew --prefix 2>/dev/null)
       if [ -n "$_bup_bp" ] && [ ! -w "$_bup_bp/Cellar" ]; then
@@ -810,6 +818,9 @@ bup() {
       run uv-tools uv tool upgrade --all
     fi
     if have bun; then run bun _bup_bun; fi
+    if have paseo; then
+      if have bun; then run paseo _bup_paseo; else echo "bup: paseo found but bun missing; skipping"; fi
+    fi
     if have rustup; then run rustup rustup update; fi
     if have pipx; then run pipx _bup_pipx; fi
     if have deno; then run deno deno upgrade; fi
@@ -861,6 +872,14 @@ function bup {
         Start-Job { if (Get-Command choco -ErrorAction SilentlyContinue) { choco upgrade all -y } }
         Start-Job { if (Get-Command scoop -ErrorAction SilentlyContinue) { scoop update * } }
         Start-Job { if (Get-Command bun -ErrorAction SilentlyContinue) { bun upgrade } }
+        Start-Job {
+            if (Get-Command paseo -ErrorAction SilentlyContinue) {
+                if (Get-Command bun -ErrorAction SilentlyContinue) { bun install -g @getpaseo/cli@latest }
+                $status = paseo status 2>$null | Out-String
+                if ($status -match '(?m)^localDaemon:\s+running') { paseo restart }
+                paseo *> $null
+            }
+        }
         Start-Job { if (Get-Command uv -ErrorAction SilentlyContinue) { uv self update } }
         Start-Job { if (Get-Command uv -ErrorAction SilentlyContinue) { uv tool upgrade --all } }
         Start-Job { if (Get-Command rustup -ErrorAction SilentlyContinue) { rustup update } }
