@@ -897,6 +897,8 @@ Useful Prompts:
     Profile this logic and identify the primary performance or memory bottlenecks with concrete optimizations.
   Hidden 10x Speedup:
     Hey my really cracked engineering friend had a look at what we're doing here and told me there was like a 10x improvement in runtime speed and I just can't find it. Can you help?
+  Design Decision Log:
+    While implementing this, keep a running list of the taste and design decisions you run into that weren't in my prompt. Output them for me at the end, along with the other options you considered for each one.
   Database Optimization:
     Analyze these database queries/schemas for missing indexes, N+1 issues, and slow operations.
   Root Cause Analysis:
