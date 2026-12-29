@@ -1089,7 +1089,17 @@ for p in data:
     if have pip3 || have pip; then run pip _bup_pip; fi
     if have deno; then run deno deno upgrade; fi
     if have npm; then run npm _bup_locked _bup_npm; fi
-    if have agy; then run agy agy update; fi
+    if have agy; then
+      _bup_musl=0
+      for _bup_lib in /lib/ld-musl-*; do
+        if [ -e "$_bup_lib" ]; then _bup_musl=1; fi
+      done
+      if [ "$_bup_musl" = 1 ]; then
+        echo "bup: agy update unsupported on musl; skipping"
+      else
+        run agy agy update
+      fi
+    fi
     _bup_tool claude claude claude update
     _bup_tool codex codex codex update
     _bup_tool opencode opencode opencode upgrade
