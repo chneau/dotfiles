@@ -1209,12 +1209,78 @@ bup() {
       _bup_rc=$?
       case "$_bup_rc" in 0|7|8) return 0 ;; *) return "$_bup_rc" ;; esac
     }
+    _bup_tailscale_fetch() {
+      curl -fsSL 'https://pkgs.tailscale.com/stable/?mode=json' 2>/dev/null |
+        command sed -n 's/.*"TarballsVersion": "\([^"]*\)".*/\1/p'
+    }
+    _bup_tailscale_newer() {
+      command awk -v a="$1" -v b="$2" 'BEGIN { n = split(a, x, "."); m = split(b, y, "."); for (i = 1; i <= n || i <= m; i++) { if ((x[i] + 0) > (y[i] + 0)) exit 0; if ((x[i] + 0) < (y[i] + 0)) exit 1 } exit 1 }'
+    }
+    _bup_tailscale_install_tarball() {
+      _bup_tt_ver=$1
+      _bup_tt_ts=$2
+      _bup_tt_tsd=$3
+      _bup_tt_su=$4
+      _bup_tt_arch=$(uname -m)
+      case "$_bup_tt_arch" in
+        x86_64|amd64) _bup_tt_arch=amd64 ;;
+        aarch64|arm64) _bup_tt_arch=arm64 ;;
+        armv7l|armv6l|arm) _bup_tt_arch=arm ;;
+        i386|i686) _bup_tt_arch=386 ;;
+        riscv64) _bup_tt_arch=riscv64 ;;
+        *) return 1 ;;
+      esac
+      have curl || return 1
+      _bup_tt_file="tailscale_${_bup_tt_ver}_${_bup_tt_arch}.tgz"
+      _bup_tt_tmp=$(mktemp -d 2>/dev/null) || _bup_tt_tmp="${TMPDIR:-/tmp}/bup-tailscale.$$"
+      command mkdir -p "$_bup_tt_tmp" || return 1
+      echo "bup: installing tailscale $_bup_tt_ver from tarball"
+      _bup_tt_rc=0
+      if curl -fsSL -o "$_bup_tt_tmp/tailscale.tgz" "https://pkgs.tailscale.com/stable/$_bup_tt_file" &&
+         tar -xzf "$_bup_tt_tmp/tailscale.tgz" -C "$_bup_tt_tmp" "${_bup_tt_file%.tgz}/tailscaled" "${_bup_tt_file%.tgz}/tailscale"; then
+        _bup_tt_ext="$_bup_tt_tmp/${_bup_tt_file%.tgz}"
+        if [ "$_bup_tt_su" = 1 ]; then
+          su -c "cp '$_bup_tt_ext/tailscaled' '$_bup_tt_tsd.new' && chmod 755 '$_bup_tt_tsd.new' && mv '$_bup_tt_tsd.new' '$_bup_tt_tsd' && cp '$_bup_tt_ext/tailscale' '$_bup_tt_ts.new' && chmod 755 '$_bup_tt_ts.new' && mv '$_bup_tt_ts.new' '$_bup_tt_ts'" || _bup_tt_rc=1
+        else
+          if asroot sh -c 'cp "$1" "$2.new" && chmod 755 "$2.new" && mv "$2.new" "$2"' sh "$_bup_tt_ext/tailscaled" "$_bup_tt_tsd" &&
+             asroot sh -c 'cp "$1" "$2.new" && chmod 755 "$2.new" && mv "$2.new" "$2"' sh "$_bup_tt_ext/tailscale" "$_bup_tt_ts"; then
+            :
+          else
+            _bup_tt_rc=1
+          fi
+        fi
+        if [ "$_bup_tt_rc" = 0 ]; then
+          echo "bup: tailscale $_bup_tt_ver installed; restart tailscaled to finish"
+        else
+          echo "bup: tailscale tarball install failed" >&2
+        fi
+      else
+        echo "bup: tailscale tarball download failed" >&2
+        _bup_tt_rc=1
+      fi
+      rm -rf "$_bup_tt_tmp"
+      return "$_bup_tt_rc"
+    }
     _bup_tailscale() {
       _bup_ts=$(command -v tailscale 2>/dev/null) || return 0
       if ! "$_bup_ts" update --help >/dev/null 2>&1; then
         echo "bup: tailscale update unsupported; skipping"
         return 0
       fi
+      case "$_bup_ts" in
+        */opt/tailscale/tailscale)
+          if [ "$_bup_is_termux" = 1 ] && have su; then
+            _bup_ts_cur=$("$_bup_ts" version 2>/dev/null | command awk 'NR == 1 { print $1 }')
+            _bup_ts_latest=$(_bup_tailscale_fetch)
+            if [ -n "$_bup_ts_cur" ] && [ -n "$_bup_ts_latest" ] && _bup_tailscale_newer "$_bup_ts_latest" "$_bup_ts_cur"; then
+              _bup_ts_dir=$(dirname "$_bup_ts")
+              _bup_tailscale_install_tarball "$_bup_ts_latest" "$_bup_ts" "$_bup_ts_dir/tailscaled" 1
+              return $?
+            fi
+            return 0
+          fi
+          ;;
+      esac
       _bup_ts_su=0
       if ! can_root; then
         if [ "$_bup_is_termux" = 1 ] && have su && command su -c true >/dev/null 2>&1; then
@@ -1233,41 +1299,10 @@ bup() {
       # Alpine's updater uses apk and can skip releases newer than the repo.
       if have apk && [ "$_bup_ts_rc" = 0 ]; then
         _bup_ts_cur=$("$_bup_ts" version 2>/dev/null | command awk 'NR == 1 { print $1 }')
-        _bup_ts_latest=$(curl -fsSL 'https://pkgs.tailscale.com/stable/?mode=json' 2>/dev/null | command sed -n 's/.*"TarballsVersion": "\([^"]*\)".*/\1/p')
-        if [ -n "$_bup_ts_cur" ] && [ -n "$_bup_ts_latest" ] && [ "$_bup_ts_cur" != "$_bup_ts_latest" ] &&
-          command awk -v a="$_bup_ts_latest" -v b="$_bup_ts_cur" 'BEGIN { n = split(a, x, "."); m = split(b, y, "."); for (i = 1; i <= n || i <= m; i++) { if ((x[i] + 0) > (y[i] + 0)) exit 0; if ((x[i] + 0) < (y[i] + 0)) exit 1 } exit 1 }'; then
-          _bup_ts_arch=$(uname -m)
-          case "$_bup_ts_arch" in
-            x86_64|amd64) _bup_ts_arch=amd64 ;;
-            aarch64|arm64) _bup_ts_arch=arm64 ;;
-            armv7l|armv6l|arm) _bup_ts_arch=arm ;;
-            i386|i686) _bup_ts_arch=386 ;;
-            riscv64) _bup_ts_arch=riscv64 ;;
-            *) _bup_ts_arch= ;;
-          esac
-          if [ -n "$_bup_ts_arch" ] && have curl; then
-            _bup_ts_file="tailscale_${_bup_ts_latest}_${_bup_ts_arch}.tgz"
-            _bup_ts_url="https://pkgs.tailscale.com/stable/$_bup_ts_file"
-            _bup_ts_tmp=$(mktemp -d 2>/dev/null) || _bup_ts_tmp="${TMPDIR:-/tmp}/bup-tailscale.$$"
-            command mkdir -p "$_bup_ts_tmp" || return 1
-            echo "bup: tailscale Alpine repo is behind; installing $_bup_ts_latest from tarball"
-            if curl -fsSL -o "$_bup_ts_tmp/tailscale.tgz" "$_bup_ts_url" &&
-               tar -xzf "$_bup_ts_tmp/tailscale.tgz" -C "$_bup_ts_tmp" "${_bup_ts_file%.tgz}/tailscaled" "${_bup_ts_file%.tgz}/tailscale"; then
-              _bup_ts_dir=$(dirname "$_bup_ts")
-              _bup_tsd=$(command -v tailscaled 2>/dev/null || echo "$_bup_ts_dir/tailscaled")
-              if asroot sh -c 'cp "$1" "$2.new" && chmod 755 "$2.new" && mv "$2.new" "$2"' sh "$_bup_ts_tmp/${_bup_ts_file%.tgz}/tailscaled" "$_bup_tsd" &&
-                 asroot sh -c 'cp "$1" "$2.new" && chmod 755 "$2.new" && mv "$2.new" "$2"' sh "$_bup_ts_tmp/${_bup_ts_file%.tgz}/tailscale" "$_bup_ts"; then
-                echo "bup: tailscale $_bup_ts_latest installed; restart tailscaled to finish"
-              else
-                echo "bup: tailscale tarball install failed" >&2
-                _bup_ts_rc=1
-              fi
-            else
-              echo "bup: tailscale tarball download failed" >&2
-              _bup_ts_rc=1
-            fi
-            rm -rf "$_bup_ts_tmp"
-          fi
+        _bup_ts_latest=$(_bup_tailscale_fetch)
+        if [ -n "$_bup_ts_cur" ] && [ -n "$_bup_ts_latest" ] && _bup_tailscale_newer "$_bup_ts_latest" "$_bup_ts_cur"; then
+          _bup_tsd=$(command -v tailscaled 2>/dev/null || echo "$(dirname "$_bup_ts")/tailscaled")
+          _bup_tailscale_install_tarball "$_bup_ts_latest" "$_bup_ts" "$_bup_tsd" 0 || _bup_ts_rc=$?
         fi
       fi
       return "$_bup_ts_rc"
