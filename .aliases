@@ -1512,7 +1512,7 @@ for p in data:
     _bup_tool cursor-agent cursor-agent cursor-agent update
     _bup_tool pi pi pi update --all
     if have code; then run code _bup_code; fi
-    if have dotnet && dotnet --version >/dev/null 2>&1; then run dotnet _bup_dotnet; fi
+    if have dotnet && dotnet tool list -g >/dev/null 2>&1; then run dotnet _bup_dotnet; fi
     if have kubectl && kubectl krew version >/dev/null 2>&1; then run krew _bup_krew; fi
     if have az; then run az _bup_az; fi
     if have gem; then run gem _bup_gem; fi
