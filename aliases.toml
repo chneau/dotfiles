@@ -706,7 +706,20 @@ bup() {
       else
         bun upgrade || _bup_bun_rc=1
       fi
-      bun update --global --latest --force || _bup_bun_rc=1
+      _bup_bun_outdated=$(bun outdated -g 2>/dev/null)
+      if [ -n "$_bup_bun_outdated" ]; then
+        _bup_bun_pkgs=$(printf '%s\n' "$_bup_bun_outdated" |
+          command sed -n 's/^[[:space:]]*[│|][[:space:]]*\([^│|[:space:]][^│|]*\)[[:space:]]*[│|].*/\1/p' |
+          command sed 's/[[:space:]]*$//' |
+          command grep -E '^[@A-Za-z0-9]' |
+          command grep -v '^Package$')
+        if [ -n "$_bup_bun_pkgs" ]; then
+          for _bup_bp in $_bup_bun_pkgs; do
+            echo "bup: bun update $_bup_bp"
+            bun update --global --latest --force "$_bup_bp" || _bup_bun_rc=1
+          done
+        fi
+      fi
       if have paseo; then _bup_paseo || _bup_bun_rc=1; fi
       if have x; then x upgrade || _bup_bun_rc=1; fi
       if have omp; then omp update || _bup_bun_rc=1; fi
@@ -1163,7 +1176,15 @@ function bup {
                     }
                 }
                 bun upgrade
-                bun update --global --latest --force
+                $outdated = bun outdated -g 2>$null | ForEach-Object {
+                    $clean = ($_ -replace '[^\x20-\x7E]', ' ')
+                    if ($clean -match '^\s*[|\s]*([^\s|]+)\s+.*\d') {
+                        if ($Matches[1] -ne 'Package') { $Matches[1] }
+                    }
+                }
+                if ($outdated) {
+                    foreach ($p in $outdated) { bun update --global --latest --force $p }
+                }
             }
             if (Have paseo) {
                 if (Have bun) { bun install -g @getpaseo/cli@latest }

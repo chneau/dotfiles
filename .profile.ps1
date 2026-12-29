@@ -976,7 +976,15 @@ function bup {
                     }
                 }
                 bun upgrade
-                bun update --global --latest --force
+                $outdated = bun outdated -g 2>$null | ForEach-Object {
+                    $clean = ($_ -replace '[^\x20-\x7E]', ' ')
+                    if ($clean -match '^\s*[|\s]*([^\s|]+)\s+.*\d') {
+                        if ($Matches[1] -ne 'Package') { $Matches[1] }
+                    }
+                }
+                if ($outdated) {
+                    foreach ($p in $outdated) { bun update --global --latest --force $p }
+                }
             }
             if (Have paseo) {
                 if (Have bun) { bun install -g @getpaseo/cli@latest }
