@@ -1014,13 +1014,16 @@ function bup {
                 rustup update
             }
             if (Get-Command cargo -ErrorAction SilentlyContinue) {
-                $crates = cargo install --list 2>$null | Select-String -Pattern '^[A-Za-z0-9_-]+ v'
-                if ($crates) {
-                    if (-not (Get-Command cargo-install-update -ErrorAction SilentlyContinue)) {
-                        cargo install cargo-update --locked
-                    }
-                    if (Get-Command cargo-install-update -ErrorAction SilentlyContinue) {
-                        cargo install-update -a
+                cargo install --list 2>$null | ForEach-Object {
+                    if ($_ -match '^([A-Za-z0-9_-]+) v([^ :]+):$') {
+                        $cname = $Matches[1]
+                        $cver = $Matches[2]
+                        $srch = cargo search $cname --limit 1 2>$null
+                        if ($srch -match ("^" + [regex]::Escape($cname) + ' = "([^"]+)"')) {
+                            if ($Matches[1] -ne $cver) {
+                                cargo install --force $cname
+                            }
+                        }
                     }
                 }
             }

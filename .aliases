@@ -1386,14 +1386,27 @@ for p in data:
         rustup self update || _bup_rust_rc=1
         rustup update || _bup_rust_rc=1
       fi
-      if have cargo && [ -n "$(cargo install --list 2>/dev/null | command grep -E '^[A-Za-z0-9_-]+ v')" ]; then
-        if ! have cargo-install-update; then
-          echo "bup: installing cargo-update"
-          cargo install cargo-update --locked || _bup_rust_rc=1
-        fi
-        if have cargo-install-update; then
-          cargo install-update -a || _bup_rust_rc=1
-        fi
+      if have cargo; then
+        _bup_cargo_tmp=$(mktemp 2>/dev/null) || _bup_cargo_tmp="${TMPDIR:-/tmp}/bup-cargo.$$"
+        cargo install --list 2>/dev/null > "$_bup_cargo_tmp"
+        while IFS= read -r _bup_cline; do
+          case "$_bup_cline" in
+            *" v"*: ) ;;
+            *) continue ;;
+          esac
+          _bup_cname=${_bup_cline%% v*}
+          _bup_cver=${_bup_cline#* v}
+          _bup_cver=${_bup_cver%:}
+          case "$_bup_cname" in ""|*" "*) continue ;; esac
+          case "$_bup_cver" in ""|*" "*|*"("*|*")"*) continue ;; esac
+          _bup_clatest=$(cargo search "$_bup_cname" --limit 1 2>/dev/null | command awk -F '"' -v n="$_bup_cname" '$1 == n " = " { print $2; exit }')
+          [ -n "$_bup_clatest" ] || continue
+          if [ "$_bup_clatest" != "$_bup_cver" ]; then
+            echo "bup: cargo install $_bup_cname $_bup_clatest"
+            cargo install --force "$_bup_cname" || _bup_rust_rc=1
+          fi
+        done < "$_bup_cargo_tmp"
+        rm -f "$_bup_cargo_tmp"
       fi
       return "$_bup_rust_rc"
     }
