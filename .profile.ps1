@@ -945,28 +945,126 @@ Useful Prompts:
 function bup {
     updateprofile
     $jobs = @(
-        Start-Job { if (Get-Command winget -ErrorAction SilentlyContinue) { winget upgrade --all --silent --disable-interactivity --accept-package-agreements --accept-source-agreements } }
+        Start-Job {
+            if (Get-Command winget -ErrorAction SilentlyContinue) {
+                winget source update
+                winget upgrade --all --silent --disable-interactivity --accept-package-agreements --accept-source-agreements
+            }
+            if (Get-Command tailscale -ErrorAction SilentlyContinue) { tailscale update --yes }
+            if (Get-Command az -ErrorAction SilentlyContinue) { az upgrade --yes --all }
+            if (Get-Command wsl -ErrorAction SilentlyContinue) { wsl --update }
+        }
         Start-Job { if (Get-Command choco -ErrorAction SilentlyContinue) { choco upgrade all -y } }
         Start-Job { if (Get-Command scoop -ErrorAction SilentlyContinue) { scoop update * } }
-        Start-Job { if (Get-Command bun -ErrorAction SilentlyContinue) { bun upgrade } }
         Start-Job {
-            if (Get-Command paseo -ErrorAction SilentlyContinue) {
-                if (Get-Command bun -ErrorAction SilentlyContinue) { bun install -g @getpaseo/cli@latest }
+            function Have($name) { Get-Command $name -ErrorAction SilentlyContinue }
+            function Run-Tool($name, [string[]]$arguments) {
+                $cmd = Have $name
+                if ($cmd -and ($cmd.Source -notlike '*\.bun\bin\*')) {
+                    & $name --version *> $null
+                    if ($LASTEXITCODE -eq 0) { & $name @arguments }
+                }
+            }
+            if (Have bun) {
+                $omp = Join-Path $env:USERPROFILE '.bun\bin\omp.exe'
+                if ((Test-Path $omp) -and -not (Get-Item $omp).LinkType) {
+                    $pkg = Join-Path $env:USERPROFILE '.bun\install\global\package.json'
+                    if ((Test-Path $pkg) -and (Select-String -Path $pkg -Pattern '"@oh-my-pi/pi-coding-agent"' -SimpleMatch -Quiet)) {
+                        foreach ($p in @('@oh-my-pi/pi-coding-agent','@oh-my-pi/pi-natives','@oh-my-pi/pi-natives-win32-x64')) {
+                            if (Select-String -Path $pkg -Pattern "`"$p`"" -SimpleMatch -Quiet) { bun remove -g $p 2>$null }
+                        }
+                    }
+                }
+                bun upgrade
+                bun update --global --latest --force
+            }
+            if (Have paseo) {
+                if (Have bun) { bun install -g @getpaseo/cli@latest }
                 $status = paseo status 2>$null | Out-String
                 if ($status -match '(?m)^localDaemon:\s+running') { paseo restart }
                 paseo *> $null
             }
+            Run-Tool x @('upgrade')
+            Run-Tool omp @('update')
+            Run-Tool claude @('update')
+            Run-Tool codex @('update')
+            Run-Tool opencode @('upgrade')
+            Run-Tool copilot @('update')
+            Run-Tool qwen @('update')
+            Run-Tool cursor-agent @('update')
+            Run-Tool pi @('update', '--all')
         }
-        Start-Job { if (Get-Command uv -ErrorAction SilentlyContinue) { uv self update } }
-        Start-Job { if (Get-Command uv -ErrorAction SilentlyContinue) { uv tool upgrade --all } }
-        Start-Job { if (Get-Command rustup -ErrorAction SilentlyContinue) { rustup update } }
+        Start-Job {
+            if (Get-Command uv -ErrorAction SilentlyContinue) {
+                uv self update
+                uv tool upgrade --all
+            }
+        }
+        Start-Job {
+            if (Get-Command rustup -ErrorAction SilentlyContinue) {
+                rustup self update
+                rustup update
+            }
+            if (Get-Command cargo -ErrorAction SilentlyContinue) {
+                $crates = cargo install --list 2>$null | Select-String -Pattern '^[A-Za-z0-9_-]+ v'
+                if ($crates) {
+                    if (-not (Get-Command cargo-install-update -ErrorAction SilentlyContinue)) {
+                        cargo install cargo-update --locked
+                    }
+                    if (Get-Command cargo-install-update -ErrorAction SilentlyContinue) {
+                        cargo install-update -a
+                    }
+                }
+            }
+        }
         Start-Job { if (Get-Command npm -ErrorAction SilentlyContinue) { npm update -g --no-fund --no-audit } }
+        Start-Job {
+            $py = $null
+            if (Get-Command python -ErrorAction SilentlyContinue) { $py = 'python' }
+            elseif (Get-Command py -ErrorAction SilentlyContinue) { $py = 'py' }
+            if ($py) {
+                $outdated = & $py -m pip list --outdated --format=json --disable-pip-version-check 2>$null | ConvertFrom-Json
+                foreach ($p in $outdated) {
+                    if ($p.latest_filetype -eq 'wheel') {
+                        & $py -m pip install --upgrade --no-input --disable-pip-version-check $p.name
+                    }
+                }
+            }
+        }
         Start-Job { if (Get-Command pipx -ErrorAction SilentlyContinue) { pipx upgrade-shared; pipx upgrade-all } }
         Start-Job { if (Get-Command deno -ErrorAction SilentlyContinue) { deno upgrade } }
-        Start-Job { if (Get-Command x -ErrorAction SilentlyContinue) { x upgrade } }
-        Start-Job { if (Get-Command tailscale -ErrorAction SilentlyContinue) { tailscale update --yes } }
-        Start-Job { if (Get-Command omp -ErrorAction SilentlyContinue) { omp update } }
         Start-Job { if (Get-Command agy -ErrorAction SilentlyContinue) { agy update } }
+        Start-Job { if (Get-Command dotnet -ErrorAction SilentlyContinue) { dotnet tool update -g --all } }
+        Start-Job { if (Get-Command code -ErrorAction SilentlyContinue) { code --update-extensions } }
+        Start-Job {
+            if ((Get-Command kubectl -ErrorAction SilentlyContinue) -and (kubectl krew version 2>$null)) {
+                kubectl krew update
+                kubectl krew upgrade
+            }
+        }
+        Start-Job {
+            if (Get-Command az -ErrorAction SilentlyContinue) {
+                az extension list --query "[].name" -o tsv 2>$null | ForEach-Object { az extension update --name $_ }
+            }
+        }
+        Start-Job { if (Get-Command gem -ErrorAction SilentlyContinue) { gem update --system --no-document; gem update --no-document } }
+        Start-Job {
+            if (Get-Command go -ErrorAction SilentlyContinue) {
+                $gobin = go env GOBIN
+                if (-not $gobin) { $gobin = Join-Path (go env GOPATH) 'bin' }
+                if (Test-Path $gobin) {
+                    Get-ChildItem $gobin -File | ForEach-Object {
+                        $p = go version -m $_.FullName 2>$null | Select-String -Pattern '^\s*path\s+(\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Select-Object -First 1
+                        if ($p) { go install "$p@latest" }
+                    }
+                }
+            }
+        }
+        Start-Job {
+            if (Get-Command pwsh -ErrorAction SilentlyContinue) {
+                pwsh -NoProfile -Command 'Get-InstalledModule -ErrorAction SilentlyContinue | ForEach-Object { Update-Module -Name $_.Name -Force }'
+            }
+        }
     )
     $jobs | Wait-Job | Receive-Job
     $jobs | Remove-Job
