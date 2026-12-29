@@ -832,6 +832,7 @@ alias ikubectl='(OS="$(uname -s | tr '\''[:upper:]'\'' '\''[:lower:]'\'')" && AR
 alias ikubectx='go install github.com/ahmetb/kubectx/cmd/kubectx@latest'
 alias ikubens='go install github.com/ahmetb/kubectx/cmd/kubens@latest'
 alias ilazygit='go install github.com/jesseduffield/lazygit@latest'
+alias ilightpanda='curl -fsSL https://pkg.lightpanda.io/install.sh | bash'
 alias ilivereload='uv tool install --force livereload'
 alias ilux='go install github.com/iawia002/lux@latest'
 alias imas='irm https://massgrave.dev/get | iex'

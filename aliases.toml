@@ -278,6 +278,7 @@ ikubectl = { sh = "(OS=\"$(uname -s | tr '[:upper:]' '[:lower:]')\" && ARCH=\"$(
 ikubectx = "go install github.com/ahmetb/kubectx/cmd/kubectx@latest"
 ikubens = "go install github.com/ahmetb/kubectx/cmd/kubens@latest"
 ilazygit = "go install github.com/jesseduffield/lazygit@latest"
+ilightpanda = { sh = "curl -fsSL https://pkg.lightpanda.io/install.sh | bash" }
 ilivereload = "uv tool install --force livereload"
 ilux = "go install github.com/iawia002/lux@latest"
 imas = { sh = "irm https://massgrave.dev/get | iex", ps1 = "irm https://massgrave.dev/get | iex", cmd = "powershell -c \"irm https://massgrave.dev/get | iex\"" }
