@@ -642,7 +642,7 @@ bup() {
     export NO_INPUT=1 NO_PAGER=1 NONINTERACTIVE=1 CI=1 DEBIAN_FRONTEND=noninteractive UCF_FORCE_CONFFOLD=1
 
     # Common tool locations, for non-login shells without the profile PATH.
-    for _bup_d in "$HOME/.local/bin" "$HOME/.bun/bin" "$HOME/.cargo/bin" "$HOME/.dotnet" "$HOME/.dotnet/tools" "$HOME/go/bin" "$HOME/bin" /home/linuxbrew/.linuxbrew/bin /home/linuxbrew/.linuxbrew/sbin /opt/tailscale /usr/local/bin /usr/sbin /sbin; do
+    for _bup_d in "$HOME/.local/bin" "$HOME/.bun/bin" "$HOME/.cargo/bin" "$HOME/.dotnet" "$HOME/.dotnet/tools" "$HOME/go/bin" "$HOME/bin" /home/linuxbrew/.linuxbrew/bin /home/linuxbrew/.linuxbrew/sbin /opt/tailscale "${PREFIX:-}/opt/tailscale" /usr/local/bin /usr/sbin /sbin; do
       [ -d "$_bup_d" ] || continue
       case ":$PATH:" in
         *":$_bup_d:"*) ;;
@@ -766,12 +766,21 @@ bup() {
         echo "bup: tailscale update unsupported; skipping"
         return 0
       fi
+      _bup_ts_su=0
       if ! can_root; then
-        echo "bup: no passwordless sudo; skipping tailscale update"
-        return 0
+        if [ "$_bup_is_termux" = 1 ] && have su && command su -c true >/dev/null 2>&1; then
+          _bup_ts_su=1
+        else
+          echo "bup: no passwordless sudo; skipping tailscale update"
+          return 0
+        fi
       fi
       _bup_ts_rc=0
-      asroot "$_bup_ts" update --yes || _bup_ts_rc=$?
+      if [ "$_bup_ts_su" = 1 ]; then
+        su -c "'$_bup_ts' update --yes" || _bup_ts_rc=$?
+      else
+        asroot "$_bup_ts" update --yes || _bup_ts_rc=$?
+      fi
       # Alpine's updater uses apk and can skip releases newer than the repo.
       if have apk && [ "$_bup_ts_rc" = 0 ]; then
         _bup_ts_cur=$("$_bup_ts" version 2>/dev/null | command awk 'NR == 1 { print $1 }')
