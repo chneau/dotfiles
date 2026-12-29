@@ -964,6 +964,7 @@ function bup {
         Start-Job { if (Get-Command pipx -ErrorAction SilentlyContinue) { pipx upgrade-shared; pipx upgrade-all } }
         Start-Job { if (Get-Command deno -ErrorAction SilentlyContinue) { deno upgrade } }
         Start-Job { if (Get-Command x -ErrorAction SilentlyContinue) { x upgrade } }
+        Start-Job { if (Get-Command tailscale -ErrorAction SilentlyContinue) { tailscale update --yes } }
         Start-Job { if (Get-Command omp -ErrorAction SilentlyContinue) { omp update } }
         Start-Job { if (Get-Command agy -ErrorAction SilentlyContinue) { agy update } }
     )
