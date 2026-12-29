@@ -215,6 +215,7 @@ iact = { sh = "curl https://raw.githubusercontent.com/nektos/act/master/install.
 iagy = { sh = "curl -fsSL https://antigravity.google/cli/install.sh | bash", ps1 = "powershell -c \"irm https://antigravity.google/cli/install.ps1 | iex\"", cmd = "powershell -c \"irm https://antigravity.google/cli/install.ps1 | iex\"" }
 iarkade = { sh = "curl -sLS https://dl.get-arkade.dev | sudo sh" }
 iaz = { sh = "curl -L https://aka.ms/InstallAzureCli | bash" }
+ibloodbrowser = { sh = "curl -fsSL https://raw.githubusercontent.com/context-dot-dev/blood-browser/main/install.sh | sh", ps1 = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"& ([scriptblock]::Create((irm https://github.com/context-dot-dev/blood-browser/releases/latest/download/install.ps1))) -AddToPath\"", cmd = "powershell -NoProfile -ExecutionPolicy Bypass -Command \"& ([scriptblock]::Create((irm https://github.com/context-dot-dev/blood-browser/releases/latest/download/install.ps1))) -AddToPath\"" }
 ibombardier = "go install github.com/codesenberg/bombardier@latest"
 ibpytop = "uv tool install --force bpytop"
 ibrew = { sh = "bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install.sh)\"" }

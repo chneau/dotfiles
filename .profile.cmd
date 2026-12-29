@@ -274,6 +274,7 @@ doskey hf=hyperfine $*
 doskey hla=helm list --all-namespaces $*
 doskey hs=doskey /history ^| findstr $*
 doskey iagy=powershell -c "irm https://antigravity.google/cli/install.ps1 | iex" $*
+doskey ibloodbrowser=powershell -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm https://github.com/context-dot-dev/blood-browser/releases/latest/download/install.ps1))) -AddToPath" $*
 doskey ibombardier=go install github.com/codesenberg/bombardier@latest $*
 doskey ibpytop=uv tool install --force bpytop $*
 doskey ibun=powershell -c "irm bun.sh/install.ps1 | iex" $*

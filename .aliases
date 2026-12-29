@@ -769,6 +769,7 @@ alias iact='curl https://raw.githubusercontent.com/nektos/act/master/install.sh 
 alias iagy='curl -fsSL https://antigravity.google/cli/install.sh | bash'
 alias iarkade='curl -sLS https://dl.get-arkade.dev | sudo sh'
 alias iaz='curl -L https://aka.ms/InstallAzureCli | bash'
+alias ibloodbrowser='curl -fsSL https://raw.githubusercontent.com/context-dot-dev/blood-browser/main/install.sh | sh'
 alias ibombardier='go install github.com/codesenberg/bombardier@latest'
 alias ibpytop='uv tool install --force bpytop'
 alias ibrew='bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install.sh)"'
