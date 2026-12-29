@@ -1189,6 +1189,34 @@ bup() {
       _bup_rc=$?
       case "$_bup_rc" in 0|7|8) return 0 ;; *) return "$_bup_rc" ;; esac
     }
+    _bup_flatpak() {
+      _bup_flatpak_rc=0
+      if [ -n "$(flatpak --user remotes 2>/dev/null)" ]; then
+        flatpak update --user -y --noninteractive || _bup_flatpak_rc=1
+      fi
+      if flatpak --installations 2>/dev/null | command grep -Fqv "$HOME/"; then
+        if can_root; then
+          asroot flatpak update -y --noninteractive || _bup_flatpak_rc=1
+        else
+          echo "bup: no passwordless sudo; skipping system flatpaks"
+        fi
+      fi
+      return "$_bup_flatpak_rc"
+    }
+    _bup_bun_global_cleanup() {
+      # omp self-updates replace bun's omp symlink with a standalone binary.
+      # While @oh-my-pi/pi-coding-agent remains a bun global dependency, bun
+      # tries to relink its omp bin and fails with EEXIST on the real file.
+      [ -x "$HOME/.bun/bin/omp" ] && [ ! -L "$HOME/.bun/bin/omp" ] || return 0
+      _bup_pkg="$HOME/.bun/install/global/package.json"
+      [ -f "$_bup_pkg" ] || return 0
+      command grep -q '"@oh-my-pi/pi-coding-agent"' "$_bup_pkg" || return 0
+      echo "bup: removing stale bun global @oh-my-pi packages (omp is a standalone binary)"
+      for _bup_p in @oh-my-pi/pi-coding-agent @oh-my-pi/pi-natives @oh-my-pi/pi-natives-linux-x64; do
+        command grep -q "\"$_bup_p\"" "$_bup_pkg" || continue
+        command bun remove -g "$_bup_p" >/dev/null 2>&1 || true
+      done
+    }
     _bup_opkg() {
       asroot opkg update || return 1
       _bup_pkgs=$(opkg list-upgradable | awk '{print $1}')
@@ -1207,6 +1235,8 @@ bup() {
       fi
       printf '%s\n' "$_bup_fetched" | sh
     }
+
+    if have bun; then _bup_bun_global_cleanup; fi
 
     _bup_tmp=$(mktemp -d 2>/dev/null) || _bup_tmp="${TMPDIR:-/tmp}/bup.$$"
     command mkdir -p "$_bup_tmp" || exit 1
@@ -1249,7 +1279,7 @@ bup() {
 
     # Cross-distro package managers.
     if have brew; then run brew _bup_brew; fi
-    if have flatpak; then run flatpak flatpak update -y --noninteractive; fi
+    if have flatpak; then run flatpak _bup_flatpak; fi
     if can_root && have snap; then run snap asroot snap refresh; fi
 
     # User toolchains.
