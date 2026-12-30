@@ -1069,7 +1069,6 @@ alias ymp3='yt-dlp --restrict-filenames --continue --ignore-errors --download-ar
 alias ymp4='yt-dlp -S res,ext:mp4:m4a --recode mp4'
 alias ymp4s='yt-dlp -S res,ext:mp4:m4a --recode mp4 --embed-subs --sub-lang en --add-metadata --convert-subs srt --embed-thumbnail'
 alias yt='yt-dlp'
-alias z='zig'
 alias zb='zig build'
 alias zbr='zig build run'
 alias ziup='zi update --all --parallel'

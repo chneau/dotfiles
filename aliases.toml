@@ -505,7 +505,6 @@ ymp3 = { sh = "yt-dlp --restrict-filenames --continue --ignore-errors --download
 ymp4 = "yt-dlp -S res,ext:mp4:m4a --recode mp4"
 ymp4s = "yt-dlp -S res,ext:mp4:m4a --recode mp4 --embed-subs --sub-lang en --add-metadata --convert-subs srt --embed-thumbnail"
 yt = "yt-dlp"
-z = "zig"
 zb = "zig build"
 zbr = "zig build run"
 ziup = "zi update --all --parallel"

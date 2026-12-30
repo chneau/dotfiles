@@ -491,7 +491,6 @@ doskey ymp3=yt-dlp --restrict-filenames --continue --ignore-errors --download-ar
 doskey ymp4=yt-dlp -S res,ext:mp4:m4a --recode mp4 $*
 doskey ymp4s=yt-dlp -S res,ext:mp4:m4a --recode mp4 --embed-subs --sub-lang en --add-metadata --convert-subs srt --embed-thumbnail $*
 doskey yt=yt-dlp $*
-doskey z=zig $*
 doskey zb=zig build $*
 doskey zbr=zig build run $*
 doskey ziup=zi update --all --parallel $*

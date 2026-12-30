@@ -817,7 +817,6 @@ function ymp3 { yt-dlp --restrict-filenames --continue --ignore-errors --downloa
 function ymp4 { yt-dlp -S res,ext:mp4:m4a --recode mp4 @args }
 function ymp4s { yt-dlp -S res,ext:mp4:m4a --recode mp4 --embed-subs --sub-lang en --add-metadata --convert-subs srt --embed-thumbnail @args }
 function yt { yt-dlp @args }
-function z { zig @args }
 function zb { zig build @args }
 function zbr { zig build run @args }
 function ziup { zi update --all --parallel @args }
