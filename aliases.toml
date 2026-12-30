@@ -158,6 +158,7 @@ gd = "git diff"
 genpwd = { sh = "PASSWORD=$(base64 < /dev/urandom | head -c32); echo \"$PASSWORD\"; echo -n \"$PASSWORD\" | sha256sum; echo -n \"$PASSWORD\" | sha256sum | head -c 16; echo; < /dev/urandom tr -dc A-Za-z0-9 | head -c${1:-16}; echo;", cmd = "powershell -NoLogo -Command genpwd" }
 genuuid = { sh = "uv run python -c 'import uuid; print(uuid.uuid4())'", ps1 = "uv run python -c \"import uuid; print(uuid.uuid4())\"", cmd = "powershell -NoLogo -Command genuuid" }
 gg = { sh = "git pull -f; git reset --hard origin/$(git show-ref --verify --quiet refs/remotes/origin/main && echo main || echo master)", cmd = "powershell -NoLogo -Command gg" }
+ghenableallworkflows = { sh = "f(){ if [ \"$#\" -gt 0 ]; then printf '%s\\n' \"$@\"; else gh repo list chneau --limit 1000 --json name,isArchived --jq '.[] | select(.isArchived | not) | \"chneau/\" + .name'; fi | while IFS= read -r repo; do gh workflow list --all --limit 1000 -R \"$repo\" --json id,state --jq '.[] | select(.state == \"disabled_inactivity\") | .id' 2>/dev/null | while IFS= read -r id; do echo \"Enabling $repo workflow $id\"; gh workflow enable \"$id\" -R \"$repo\"; done; done; unset -f f; }; f" }
 gigit = "git clone --depth=1"
 gitclean = { sh = "gitclean", ps1 = "_Gitclean 'safe'", cmd = "powershell -NoLogo -Command gitclean" }
 gitcleanf = { sh = "gitcleanf", ps1 = "_Gitclean 'force'", cmd = "powershell -NoLogo -Command gitcleanf" }

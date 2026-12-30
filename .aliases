@@ -705,6 +705,8 @@ alias gd='git diff'
 alias genpwd='PASSWORD=$(base64 < /dev/urandom | head -c32); echo "$PASSWORD"; echo -n "$PASSWORD" | sha256sum; echo -n "$PASSWORD" | sha256sum | head -c 16; echo; < /dev/urandom tr -dc A-Za-z0-9 | head -c${1:-16}; echo;'
 alias genuuid='uv run python -c '\''import uuid; print(uuid.uuid4())'\'''
 alias gg='git pull -f; git reset --hard origin/$(git show-ref --verify --quiet refs/remotes/origin/main && echo main || echo master)'
+function ghenableallworkflows() { if [ "$#" -gt 0 ]; then printf '%s\n' "$@"; else gh repo list chneau --limit 1000 --json name,isArchived --jq '.[] | select(.isArchived | not) | "chneau/" + .name'; fi | while IFS= read -r repo; do gh workflow list --all --limit 1000 -R "$repo" --json id,state --jq '.[] | select(.state == "disabled_inactivity") | .id' 2>/dev/null | while IFS= read -r id; do echo "Enabling $repo workflow $id"; gh workflow enable "$id" -R "$repo"; done; done; }
+alias ghenableallworkflows='ghenableallworkflows'
 alias gigit='git clone --depth=1'
 alias gitclean='gitclean'
 alias gitcleanf='gitcleanf'
