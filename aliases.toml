@@ -718,7 +718,9 @@ bup() {
           if curl -fsSL https://bun.com/install | bash; then _bup_bun_rc=0; fi
         fi
       fi
-      _bup_bun_outdated=$(bun outdated -g 2>/dev/null)
+      _bup_bun_esc=$(printf '\033')
+      _bup_bun_outdated=$(bun outdated -g 2>/dev/null |
+        command sed "s/${_bup_bun_esc}\\[[0-9;]*[A-Za-z]//g")
       if [ -n "$_bup_bun_outdated" ]; then
         _bup_bun_pkgs=$(printf '%s\n' "$_bup_bun_outdated" |
           command sed -n 's/^[[:space:]]*[│|][[:space:]]*\([^│|[:space:]][^│|]*\)[[:space:]]*[│|].*/\1/p' |
@@ -1251,7 +1253,8 @@ function bup {
                 }
                 bun upgrade
                 $outdated = bun outdated -g 2>$null | ForEach-Object {
-                    if ($_ -match '^\s*[\u2500-\u257F|]\s*([^\s\u2500-\u257F|]+)\s*[\u2500-\u257F|]') {
+                    $line = ([string]$_) -replace '\x1b\[[0-9;]*[A-Za-z]', ''
+                    if ($line -match '^\s*[\u2500-\u257F|]\s*([^\s\u2500-\u257F|]+)\s*[\u2500-\u257F|]') {
                         if ($Matches[1] -ne 'Package') { $Matches[1] }
                     }
                 }
@@ -1467,7 +1470,7 @@ bupall() {
 
       _ba_dest=
       if [ "$_ba_w_kind" = tailnet ]; then
-        for _ba_u in "${USER:-}" root deck; do
+        for _ba_u in "${USER:-}" deck root; do
           [ -n "$_ba_u" ] || continue
           _ba_cand="$_ba_u@$_ba_w_val"
           if _ba_ssh "$_ba_cand" "echo __bup_ok__" 2>/dev/null | command grep -q "__bup_ok__"; then

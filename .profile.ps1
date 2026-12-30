@@ -977,7 +977,8 @@ function bup {
                 }
                 bun upgrade
                 $outdated = bun outdated -g 2>$null | ForEach-Object {
-                    if ($_ -match '^\s*[\u2500-\u257F|]\s*([^\s\u2500-\u257F|]+)\s*[\u2500-\u257F|]') {
+                    $line = ([string]$_) -replace '\x1b\[[0-9;]*[A-Za-z]', ''
+                    if ($line -match '^\s*[\u2500-\u257F|]\s*([^\s\u2500-\u257F|]+)\s*[\u2500-\u257F|]') {
                         if ($Matches[1] -ne 'Package') { $Matches[1] }
                     }
                 }
