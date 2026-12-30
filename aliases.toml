@@ -714,10 +714,14 @@ bup() {
           command grep -E '^[@A-Za-z0-9]' |
           command grep -v '^Package$')
         if [ -n "$_bup_bun_pkgs" ]; then
-          for _bup_bp in $_bup_bun_pkgs; do
+          _bup_bun_list=$(mktemp 2>/dev/null) || _bup_bun_list="${TMPDIR:-/tmp}/bup-bun.$$"
+          printf '%s\n' "$_bup_bun_pkgs" > "$_bup_bun_list"
+          while IFS= read -r _bup_bp; do
+            [ -n "$_bup_bp" ] || continue
             echo "bup: bun update $_bup_bp"
             bun update --global --latest "$_bup_bp" || _bup_bun_rc=1
-          done
+          done < "$_bup_bun_list"
+          rm -f "$_bup_bun_list"
         fi
       fi
       if have paseo; then _bup_paseo || _bup_bun_rc=1; fi
@@ -979,7 +983,8 @@ for p in data:
       [ -n "$_bup_gobin" ] || _bup_gobin="$(go env GOPATH 2>/dev/null)/bin"
       [ -d "$_bup_gobin" ] || return 0
       _bup_go_rc=0
-      for _bup_gb in "$_bup_gobin"/*; do
+      for _bup_gbname in $(command ls -1 "$_bup_gobin" 2>/dev/null); do
+        _bup_gb="$_bup_gobin/$_bup_gbname"
         [ -f "$_bup_gb" ] && [ -x "$_bup_gb" ] || continue
         _bup_gp=$(go version -m "$_bup_gb" 2>/dev/null | command awk '$1 == "path" { print $2; exit }')
         [ -n "$_bup_gp" ] || continue
@@ -1013,11 +1018,14 @@ for p in data:
     _bup_az() {
       _bup_az_rc=0
       _bup_az_exts=$(az extension list --query "[].name" -o tsv 2>/dev/null) || return 0
-      for _bup_ext in $_bup_az_exts; do
+      _bup_az_list=$(mktemp 2>/dev/null) || _bup_az_list="${TMPDIR:-/tmp}/bup-az.$$"
+      printf '%s\n' "$_bup_az_exts" > "$_bup_az_list"
+      while IFS= read -r _bup_ext; do
         [ -n "$_bup_ext" ] || continue
         echo "bup: az extension update $_bup_ext"
         az extension update --name "$_bup_ext" || _bup_az_rc=1
-      done
+      done < "$_bup_az_list"
+      rm -f "$_bup_az_list"
       return "$_bup_az_rc"
     }
     _bup_krew() {
@@ -1138,11 +1146,7 @@ for p in data:
     if have deno; then run deno deno upgrade; fi
     if have npm; then run npm _bup_locked _bup_npm; fi
     if have agy; then
-      _bup_musl=0
-      for _bup_lib in /lib/ld-musl-*; do
-        if [ -e "$_bup_lib" ]; then _bup_musl=1; fi
-      done
-      if [ "$_bup_musl" = 1 ]; then
+      if command ls /lib 2>/dev/null | command grep -q '^ld-musl-'; then
         echo "bup: agy update unsupported on musl; skipping"
       else
         run agy agy update
