@@ -334,6 +334,7 @@ ivpnnyr = { sh = "wget https://raw.githubusercontent.com/Nyr/openvpn-install/mas
 iwitr = { sh = "curl -fsSL https://raw.githubusercontent.com/pranshuparmar/witr/main/install.sh | bash" }
 ix = "bun install --force --global @chneau/x"
 iyazi = "brew install yazi"
+izoxide = "brew install zoxide"
 jctl = { sh = "journalctl -n 200 -f" }
 k = "kubectl"
 k3sconfig = { sh = "cat /etc/rancher/k3s/k3s.yaml" }

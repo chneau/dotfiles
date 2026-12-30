@@ -889,6 +889,7 @@ alias ivpnnyr='wget https://raw.githubusercontent.com/Nyr/openvpn-install/master
 alias iwitr='curl -fsSL https://raw.githubusercontent.com/pranshuparmar/witr/main/install.sh | bash'
 alias ix='bun install --force --global @chneau/x'
 alias iyazi='brew install yazi'
+alias izoxide='brew install zoxide'
 alias jctl='journalctl -n 200 -f'
 alias k='kubectl'
 alias k3sconfig='cat /etc/rancher/k3s/k3s.yaml'

@@ -180,7 +180,7 @@ zinit wait light-mode lucid for \
     from"gh-r" as"command" mv"bat*/bat -> bat" pick"bat" @sharkdp/bat \
     if'[[ -z $commands[eza] ]]' from"gh-r" as"command" pick"eza" @eza-community/eza \
     from"gh-r" as"command" mv"fd*/fd -> fd" pick"fd" @sharkdp/fd \
-    from"gh-r" as"command" pick"fzf" @junegunn/fzf \
+    from"gh-r" as"command" pick"fzf" atload'source <(command fzf --zsh); bindkey "^I" expand-or-complete' @junegunn/fzf \
     if'[[ -z $commands[kubecolor] ]]' from"gh-r" as"command" pick"kubecolor" atload'(( $+commands[kubectl] )) && compdef kubecolor=kubectl 2>/dev/null' @kubecolor/kubecolor \
     from"gh-r" as"command" mv"ripgrep*/rg -> rg" pick"rg" @BurntSushi/ripgrep \
     depth"1" @Aloxaf/fzf-tab \
@@ -198,7 +198,6 @@ zinit wait light-mode lucid for \
     @OMZP::fancy-ctrl-z \
     @OMZP::sudo
 
-source <(fzf --zsh)
-bindkey '^I' expand-or-complete
-
-eval "$(zoxide init zsh --cmd j)"
+if (( $+commands[zoxide] )); then
+    eval "$(zoxide init zsh --cmd j)"
+fi

@@ -343,6 +343,7 @@ doskey iuv=powershell -c "irm https://astral.sh/uv/install.ps1 | iex" $*
 doskey ivpn=ivpnnyr $*
 doskey ix=bun install --force --global @chneau/x $*
 doskey iyazi=brew install yazi $*
+doskey izoxide=brew install zoxide $*
 doskey k=kubectl $*
 doskey ka=kubectl apply -f $*
 doskey kak=kubectl apply -k $*

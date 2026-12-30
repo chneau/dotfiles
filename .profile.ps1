@@ -695,6 +695,7 @@ function iuv { powershell -c "irm https://astral.sh/uv/install.ps1 | iex" @args 
 function ivpn { ivpnnyr @args }
 function ix { bun install --force --global @chneau/x @args }
 function iyazi { brew install yazi @args }
+function izoxide { brew install zoxide @args }
 function k { kubectl @args }
 function ka { kubectl apply -f @args }
 function kak { kubectl apply -k @args }
