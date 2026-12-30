@@ -101,6 +101,15 @@ alias ll='eza -alhF auto'
 alias lld='eza -alhF auto --sort date --group-directories-first'
 alias kubectl='kubecolor'
 
+### Added by Zinit's installer
+ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
+[ ! -d $ZINIT_HOME ] && mkdir -p "$(dirname $ZINIT_HOME)"
+[ ! -d $ZINIT_HOME/.git ] && git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
+source "${ZINIT_HOME}/zinit.zsh"
+autoload -Uz _zinit
+(( ${+_comps} )) && _comps[zinit]=_zinit
+### End of Zinit's installer chunk
+
 # Add custom completions directory to fpath
 mkdir -p "${ZSH_CACHE_DIR:-$HOME/.cache/zsh}/completions"
 fpath=("${ZSH_CACHE_DIR:-$HOME/.cache/zsh}/completions" $fpath)
@@ -136,21 +145,10 @@ export FZF_ALT_C_COMMAND="fd --type d --hidden --follow --exclude .git"
 export ZSH_PROMPT_EXIT_SIGNAL_PREFIX=""
 export ZSH_PROMPT_EXIT_SIGNAL_SUFFIX=""
 
-### Added by Zinit's installer
-ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
-[ ! -d $ZINIT_HOME ] && mkdir -p "$(dirname $ZINIT_HOME)"
-[ ! -d $ZINIT_HOME/.git ] && git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
-source "${ZINIT_HOME}/zinit.zsh"
-autoload -Uz _zinit
-(( ${+_comps} )) && _comps[zinit]=_zinit
-### End of Zinit's installer chunk
-
-zinit wait light-mode for \
+zinit wait light-mode lucid for \
     from"gh-r" as"command" mv"bat*/bat -> bat" pick"bat" @sharkdp/bat \
-    from"gh-r" as"command" pick"eza" @eza-community/eza \
     from"gh-r" as"command" mv"fd*/fd -> fd" pick"fd" @sharkdp/fd \
     from"gh-r" as"command" pick"fzf" @junegunn/fzf \
-    from"gh-r" as"command" pick"kubecolor" atload'(( $+commands[kubectl] )) && compdef kubecolor=kubectl 2>/dev/null' @kubecolor/kubecolor \
     depth"1" @Aloxaf/fzf-tab \
     depth"1" @bric3/nice-exit-code \
     depth"1" @hlissner/zsh-autopair \
@@ -160,7 +158,7 @@ zinit wait light-mode for \
     depth"1" @unixorn/fzf-zsh-plugin \
     depth"1" @zdharma-continuum/fast-syntax-highlighting \
     depth"1" atload'bindkey "^[^M" autosuggest-execute;' @zsh-users/zsh-autosuggestions \
-    blockf depth"1" atpull'zinit creinstall -q .' atload'zicompinit; zicdreplay' @zsh-users/zsh-completions \
+    blockf depth"1" atpull'zinit creinstall -q .' atload'zicdreplay' @zsh-users/zsh-completions \
     @OMZL::functions.zsh \
     @OMZP::colored-man-pages \
     @OMZP::fancy-ctrl-z \
