@@ -1011,14 +1011,23 @@ function bup {
                 rustup update
             }
             if (Get-Command cargo -ErrorAction SilentlyContinue) {
-                cargo install --list 2>$null | ForEach-Object {
+                $script:cargoGnu = $null
+                if (-not (Get-Command link.exe -ErrorAction SilentlyContinue) -and (Get-Command rustup -ErrorAction SilentlyContinue)) {
+                    $toolchain = rustup toolchain list 2>$null | Select-String 'x86_64-pc-windows-gnu' | Select-Object -First 1
+                    if ($toolchain) { $script:cargoGnu = ($toolchain.ToString().Trim() -split '\s+')[0] }
+                }
+                function Invoke-Cargo([string[]]$CargoArgs) {
+                    if ($script:cargoGnu) { & rustup run $script:cargoGnu cargo @CargoArgs }
+                    else { & cargo @CargoArgs }
+                }
+                Invoke-Cargo @('install', '--list') 2>$null | ForEach-Object {
                     if ($_ -match '^([A-Za-z0-9_-]+) v([^ :]+):$') {
                         $cname = $Matches[1]
                         $cver = $Matches[2]
-                        $srch = cargo search $cname --limit 1 2>$null
+                        $srch = Invoke-Cargo @('search', $cname, '--limit', '1') 2>$null
                         if ($srch -match ("^" + [regex]::Escape($cname) + ' = "([^"]+)"')) {
                             if ($Matches[1] -ne $cver) {
-                                cargo install --force $cname
+                                Invoke-Cargo @('install', '--force', $cname)
                             }
                         }
                     }
