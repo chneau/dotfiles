@@ -1024,7 +1024,7 @@ function bup {
                     if ($_ -match '^([A-Za-z0-9_-]+) v([^ :]+):$') {
                         $cname = $Matches[1]
                         $cver = $Matches[2]
-                        $srch = Invoke-Cargo @('search', $cname, '--limit', '1') 2>$null
+                        $srch = (Invoke-Cargo @('search', $cname, '--limit', '1') 2>$null | Select-Object -First 1)
                         if ($srch -match ("^" + [regex]::Escape($cname) + ' = "([^"]+)"')) {
                             if ($Matches[1] -ne $cver) {
                                 Invoke-Cargo @('install', '--force', $cname)
