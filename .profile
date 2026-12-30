@@ -1,6 +1,16 @@
 # shellcheck shell=sh
 # shellcheck disable=SC1091
 
+if [ -z "${LANG:-}" ] && [ -z "${LC_ALL:-}" ] && command -v locale >/dev/null 2>&1; then
+    _locales="$(locale -a 2>/dev/null)"
+    case "$_locales" in
+        *C.UTF-8*|*C.utf8*) export LANG=C.UTF-8 ;;
+        *en_US.UTF-8*|*en_US.utf8*) export LANG=en_US.UTF-8 ;;
+        *en_GB.UTF-8*|*en_GB.utf8*) export LANG=en_GB.UTF-8 ;;
+    esac
+    unset _locales
+fi
+
 export HISTCONTROL="ignoreboth"
 export HISTFILE="$HOME/.histfile"
 export HISTFILESIZE="20000"
