@@ -192,14 +192,10 @@ zinit wait light-mode lucid for \
     if'command fzf --version >/dev/null 2>&1' depth"1" @Aloxaf/fzf-tab \
     depth"1" @wfxr/forgit \
     depth"1" @bric3/nice-exit-code \
-    depth"1" @hlissner/zsh-autopair \
-    depth"1" @micrenda/zsh-nohup \
     depth"1" atclone"sed -i 's/\"\$open\" \"\$openurl\"/\$open \"\$openurl\"/' git-open" atpull"%atclone" @paulirish/git-open \
     depth"1" @zdharma-continuum/fast-syntax-highlighting \
     depth"1" atload'bindkey "^[^M" autosuggest-execute; _zsh_autosuggest_start;' @zsh-users/zsh-autosuggestions \
     blockf depth"1" atpull'zinit creinstall -q .' atload'zicdreplay' @zsh-users/zsh-completions \
-    @OMZL::functions.zsh \
-    @OMZP::colored-man-pages \
     @OMZP::fancy-ctrl-z \
     @OMZP::sudo
 
