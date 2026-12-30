@@ -1051,7 +1051,19 @@ function bup {
         Start-Job { if (Get-Command pipx -ErrorAction SilentlyContinue) { pipx upgrade-shared; pipx upgrade-all } }
         Start-Job { if (Get-Command deno -ErrorAction SilentlyContinue) { deno upgrade } }
         Start-Job { if (Get-Command agy -ErrorAction SilentlyContinue) { agy update } }
-        Start-Job { if (Get-Command dotnet -ErrorAction SilentlyContinue) { dotnet tool update -g --all } }
+        Start-Job {
+            if (Get-Command dotnet -ErrorAction SilentlyContinue) {
+                $sdk = (dotnet --version 2>$null)
+                $skipPwsh = $false
+                if ($sdk -and ([int]($sdk.Split('.')[0]) -lt 11)) { $skipPwsh = $true }
+                $tools = dotnet tool list -g 2>$null | Select-Object -Skip 2 | ForEach-Object { ($_ -split '\s+')[0] }
+                foreach ($t in $tools) {
+                    if (-not $t) { continue }
+                    if ($skipPwsh -and $t -eq 'powershell') { Write-Output 'Skipping powershell (requires .NET 11)'; continue }
+                    dotnet tool update -g $t
+                }
+            }
+        }
         Start-Job { if (Get-Command code -ErrorAction SilentlyContinue) { code --update-extensions } }
         Start-Job {
             if ((Get-Command kubectl -ErrorAction SilentlyContinue) -and (kubectl krew version 2>$null)) {

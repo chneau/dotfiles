@@ -1138,11 +1138,22 @@ bup() {
     }
     _bup_bun() {
       _bup_bun_rc=0
-      if _bup_bun_tmp=$(mktemp -d 2>/dev/null); then
-        TMPDIR="$_bup_bun_tmp" bun upgrade || _bup_bun_rc=1
-        rm -rf "$_bup_bun_tmp"
+      _bup_bun_cur=$(bun --version 2>/dev/null)
+      _bup_bun_latest=$(curl -sSI https://github.com/oven-sh/bun/releases/latest 2>/dev/null |
+        command awk 'tolower($1) == "location:" { sub(/\r$/, "", $2); sub(/.*\/tag\/bun-v/, "", $2); print $2; exit }')
+      if [ -n "$_bup_bun_cur" ] && [ -n "$_bup_bun_latest" ] && ! _bup_version_newer "$_bup_bun_latest" "$_bup_bun_cur"; then
+        echo "bup: bun $_bup_bun_cur is up to date"
       else
-        bun upgrade || _bup_bun_rc=1
+        if _bup_bun_tmp=$(mktemp -d 2>/dev/null); then
+          TMPDIR="$_bup_bun_tmp" bun upgrade || _bup_bun_rc=1
+          rm -rf "$_bup_bun_tmp"
+        else
+          bun upgrade || _bup_bun_rc=1
+        fi
+        if [ "$_bup_bun_rc" != 0 ]; then
+          echo "bup: bun upgrade failed; retrying via bun install script"
+          if curl -fsSL https://bun.com/install | bash; then _bup_bun_rc=0; fi
+        fi
       fi
       _bup_bun_outdated=$(bun outdated -g 2>/dev/null)
       if [ -n "$_bup_bun_outdated" ]; then
@@ -1219,7 +1230,7 @@ bup() {
       curl -fsSL 'https://pkgs.tailscale.com/stable/?mode=json' 2>/dev/null |
         command sed -n 's/.*"TarballsVersion": "\([^"]*\)".*/\1/p'
     }
-    _bup_tailscale_newer() {
+    _bup_version_newer() {
       command awk -v a="$1" -v b="$2" 'BEGIN { n = split(a, x, "."); m = split(b, y, "."); for (i = 1; i <= n || i <= m; i++) { if ((x[i] + 0) > (y[i] + 0)) exit 0; if ((x[i] + 0) < (y[i] + 0)) exit 1 } exit 1 }'
     }
     _bup_tailscale_install_tarball() {
@@ -1278,7 +1289,7 @@ bup() {
           if [ "$_bup_is_termux" = 1 ] && have su; then
             _bup_ts_cur=$("$_bup_ts" version 2>/dev/null | command awk 'NR == 1 { print $1 }')
             _bup_ts_latest=$(_bup_tailscale_fetch)
-            if [ -n "$_bup_ts_cur" ] && [ -n "$_bup_ts_latest" ] && _bup_tailscale_newer "$_bup_ts_latest" "$_bup_ts_cur"; then
+            if [ -n "$_bup_ts_cur" ] && [ -n "$_bup_ts_latest" ] && _bup_version_newer "$_bup_ts_latest" "$_bup_ts_cur"; then
               _bup_ts_dir=$(dirname "$_bup_ts")
               _bup_tailscale_install_tarball "$_bup_ts_latest" "$_bup_ts" "$_bup_ts_dir/tailscaled" 1
               return $?
@@ -1306,7 +1317,7 @@ bup() {
       if have apk && [ "$_bup_ts_rc" = 0 ]; then
         _bup_ts_cur=$("$_bup_ts" version 2>/dev/null | command awk 'NR == 1 { print $1 }')
         _bup_ts_latest=$(_bup_tailscale_fetch)
-        if [ -n "$_bup_ts_cur" ] && [ -n "$_bup_ts_latest" ] && _bup_tailscale_newer "$_bup_ts_latest" "$_bup_ts_cur"; then
+        if [ -n "$_bup_ts_cur" ] && [ -n "$_bup_ts_latest" ] && _bup_version_newer "$_bup_ts_latest" "$_bup_ts_cur"; then
           _bup_tsd=$(command -v tailscaled 2>/dev/null || echo "$(dirname "$_bup_ts")/tailscaled")
           _bup_tailscale_install_tarball "$_bup_ts_latest" "$_bup_ts" "$_bup_tsd" 0 || _bup_ts_rc=$?
         fi
