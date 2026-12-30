@@ -29,8 +29,10 @@ TRAPALRM() {
     [ "$WIDGET" != "expand-or-complete" ] \
     && [ "$WIDGET" != "fzf-history-widget" ] \
     && [ "$WIDGET" != "fzf-file-widget" ] \
+    && [ "$WIDGET" != "fzf-cd-widget" ] \
     && [ "$WIDGET" != "fzf-tab-complete" ] \
     && [ "$WIDGET" != "fzf-completion" ] \
+    && [ -z "$POSTDISPLAY" ] \
     && zle reset-prompt
 }
 preexec() {
@@ -141,21 +143,38 @@ export FZF_DEFAULT_COMMAND="fd --type f --hidden --follow --exclude .git"
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 export FZF_ALT_C_COMMAND="fd --type d --hidden --follow --exclude .git"
 
+zstyle ':completion:*:descriptions' format '[%d]'
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
+zstyle ':fzf-tab:complete:cat:*' fzf-preview 'bat --color=always --style=plain $realpath'
+zstyle ':fzf-tab:*' fzf-flags --height=60% --border --bind=tab:accept
+
 # Exit code styling for bric3/nice-exit-code
 export ZSH_PROMPT_EXIT_SIGNAL_PREFIX=""
 export ZSH_PROMPT_EXIT_SIGNAL_SUFFIX=""
 
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+
+forgit_add=fga
+forgit_checkout_commit=fgco
+forgit_diff=fgd
+forgit_rebase=fgrb
+forgit_stash_push=fgsp
+forgit_switch_branch=fgsw
+
 zinit wait light-mode lucid for \
     from"gh-r" as"command" mv"bat*/bat -> bat" pick"bat" @sharkdp/bat \
+    if'[[ -z $commands[eza] ]]' from"gh-r" as"command" pick"eza" @eza-community/eza \
     from"gh-r" as"command" mv"fd*/fd -> fd" pick"fd" @sharkdp/fd \
     from"gh-r" as"command" pick"fzf" @junegunn/fzf \
+    if'[[ -z $commands[kubecolor] ]]' from"gh-r" as"command" pick"kubecolor" atload'(( $+commands[kubectl] )) && compdef kubecolor=kubectl 2>/dev/null' @kubecolor/kubecolor \
+    from"gh-r" as"command" mv"ripgrep*/rg -> rg" pick"rg" @BurntSushi/ripgrep \
     depth"1" @Aloxaf/fzf-tab \
+    depth"1" @wfxr/forgit \
     depth"1" @bric3/nice-exit-code \
     depth"1" @hlissner/zsh-autopair \
     depth"1" @MichaelAquilina/zsh-you-should-use \
     depth"1" @micrenda/zsh-nohup \
     depth"1" atclone"sed -i 's/\"\$open\" \"\$openurl\"/\$open \"\$openurl\"/' git-open" atpull"%atclone" @paulirish/git-open \
-    depth"1" @unixorn/fzf-zsh-plugin \
     depth"1" @zdharma-continuum/fast-syntax-highlighting \
     depth"1" atload'bindkey "^[^M" autosuggest-execute;' @zsh-users/zsh-autosuggestions \
     blockf depth"1" atpull'zinit creinstall -q .' atload'zicdreplay' @zsh-users/zsh-completions \
@@ -163,3 +182,8 @@ zinit wait light-mode lucid for \
     @OMZP::colored-man-pages \
     @OMZP::fancy-ctrl-z \
     @OMZP::sudo
+
+source <(fzf --zsh)
+bindkey '^I' expand-or-complete
+
+eval "$(zoxide init zsh --cmd j)"
