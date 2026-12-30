@@ -193,7 +193,6 @@ zinit wait light-mode lucid for \
     depth"1" @wfxr/forgit \
     depth"1" @bric3/nice-exit-code \
     depth"1" @hlissner/zsh-autopair \
-    depth"1" @MichaelAquilina/zsh-you-should-use \
     depth"1" @micrenda/zsh-nohup \
     depth"1" atclone"sed -i 's/\"\$open\" \"\$openurl\"/\$open \"\$openurl\"/' git-open" atpull"%atclone" @paulirish/git-open \
     depth"1" @zdharma-continuum/fast-syntax-highlighting \
