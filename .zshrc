@@ -173,6 +173,7 @@ fi
 
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#6c707e'
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 
 forgit_add=fga
 forgit_checkout_commit=fgco
