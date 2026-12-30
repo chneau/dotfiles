@@ -166,6 +166,11 @@ zstyle ':fzf-tab:*' fzf-flags --height=60% --border --bind=tab:accept
 export ZSH_PROMPT_EXIT_SIGNAL_PREFIX=""
 export ZSH_PROMPT_EXIT_SIGNAL_SUFFIX=""
 
+if (( $+commands[fzf] )); then
+    source <(fzf --zsh)
+    bindkey '^I' expand-or-complete
+fi
+
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#6c707e'
 
@@ -177,12 +182,12 @@ forgit_stash_push=fgsp
 forgit_switch_branch=fgsw
 
 zinit wait light-mode lucid for \
-    from"gh-r" as"command" mv"bat*/bat -> bat" pick"bat" @sharkdp/bat \
+    if'[[ -z $commands[bat] ]]' from"gh-r" as"command" mv"bat*/bat -> bat" pick"bat" @sharkdp/bat \
     if'[[ -z $commands[eza] ]]' from"gh-r" as"command" pick"eza" @eza-community/eza \
-    from"gh-r" as"command" mv"fd*/fd -> fd" pick"fd" @sharkdp/fd \
-    from"gh-r" as"command" pick"fzf" atload'if command fzf --version >/dev/null 2>&1; then source <(command fzf --zsh); bindkey "^I" expand-or-complete; fi' @junegunn/fzf \
+    if'[[ -z $commands[fd] ]]' from"gh-r" as"command" mv"fd*/fd -> fd" pick"fd" @sharkdp/fd \
+    if'[[ -z $commands[fzf] ]]' from"gh-r" as"command" pick"fzf" atload'if command fzf --version >/dev/null 2>&1; then source <(command fzf --zsh); bindkey "^I" expand-or-complete; fi' @junegunn/fzf \
     if'[[ -z $commands[kubecolor] ]]' from"gh-r" as"command" pick"kubecolor" atload'(( $+commands[kubectl] )) && compdef kubecolor=kubectl 2>/dev/null' @kubecolor/kubecolor \
-    from"gh-r" as"command" mv"ripgrep*/rg -> rg" pick"rg" @BurntSushi/ripgrep \
+    if'[[ -z $commands[rg] ]]' from"gh-r" as"command" mv"ripgrep*/rg -> rg" pick"rg" @BurntSushi/ripgrep \
     if'command fzf --version >/dev/null 2>&1' depth"1" @Aloxaf/fzf-tab \
     depth"1" @wfxr/forgit \
     depth"1" @bric3/nice-exit-code \
