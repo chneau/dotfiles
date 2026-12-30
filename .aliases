@@ -1152,7 +1152,7 @@ bup() {
         if [ -n "$_bup_bun_pkgs" ]; then
           for _bup_bp in $_bup_bun_pkgs; do
             echo "bup: bun update $_bup_bp"
-            bun update --global --latest --force "$_bup_bp" || _bup_bun_rc=1
+            bun update --global --latest "$_bup_bp" || _bup_bun_rc=1
           done
         fi
       fi
