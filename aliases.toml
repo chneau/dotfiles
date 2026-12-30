@@ -220,6 +220,7 @@ ibloodbrowser = { sh = "curl -fsSL https://raw.githubusercontent.com/context-dot
 ibombardier = "go install github.com/codesenberg/bombardier@latest"
 ibpytop = "uv tool install --force bpytop"
 ibrew = { sh = "bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install.sh)\"" }
+ibroot = "brew install broot"
 ibun = { sh = "curl -fsSL https://bun.sh/install | bash", ps1 = "powershell -c \"irm bun.sh/install.ps1 | iex\"", cmd = "powershell -c \"irm bun.sh/install.ps1 | iex\"" }
 icargo = { sh = "curl https://sh.rustup.rs -sSf | sh" }
 iccusage = "bun i -g ccusage@latest"
@@ -320,6 +321,7 @@ ispeedtest = { sh = "curl -s https://install.speedtest.net/app/cli/install.deb.s
 issh = "ssh-keygen -t rsa -b 2048"
 isshuttle = { sh = "sudo apt -y install sshuttle" }
 istern = "go install github.com/stern/stern@latest"
+itealdeer = "brew install tealdeer"
 itrail = { sh = "curl -sSL https://trailbase.io/install.sh | bash" }
 ituios = { sh = "curl -fsSL https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/install.sh | bash", ps1 = "powershell -c \"irm https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/install.ps1 | iex\"", cmd = "powershell -c \"irm https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/install.ps1 | iex\"" }
 iuv = { sh = "curl -LsSf https://astral.sh/uv/install.sh | sh", ps1 = "powershell -c \"irm https://astral.sh/uv/install.ps1 | iex\"", cmd = "powershell -c \"irm https://astral.sh/uv/install.ps1 | iex\"" }
@@ -331,6 +333,7 @@ ivpnangristan = { sh = "wget https://raw.githubusercontent.com/Angristan/OpenVPN
 ivpnnyr = { sh = "wget https://raw.githubusercontent.com/Nyr/openvpn-install/master/openvpn-install.sh -O openvpn-nyr-install.sh && bash openvpn-nyr-install.sh" }
 iwitr = { sh = "curl -fsSL https://raw.githubusercontent.com/pranshuparmar/witr/main/install.sh | bash" }
 ix = "bun install --force --global @chneau/x"
+iyazi = "brew install yazi"
 jctl = { sh = "journalctl -n 200 -f" }
 k = "kubectl"
 k3sconfig = { sh = "cat /etc/rancher/k3s/k3s.yaml" }

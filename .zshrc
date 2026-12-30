@@ -10,11 +10,18 @@ setopt dotglob
 setopt globstarshort
 setopt cdablevars
 setopt AUTO_CD
-setopt APPEND_HISTORY
-setopt INC_APPEND_HISTORY
+setopt SHARE_HISTORY
+setopt EXTENDED_HISTORY
+setopt HIST_IGNORE_SPACE
 setopt HIST_IGNORE_DUPS
+setopt HIST_IGNORE_ALL_DUPS
 setopt HIST_FIND_NO_DUPS
 setopt HIST_REDUCE_BLANKS
+setopt INTERACTIVE_COMMENTS
+setopt NO_CASE_GLOB
+setopt PUSHD_IGNORE_DUPS
+setopt AUTO_PUSHD
+setopt RM_STAR_WAIT
 setopt COMPLETE_IN_WORD
 setopt ALWAYS_TO_END
 setopt PROMPT_SUBST
@@ -97,11 +104,12 @@ bindkey "^[[F" end-of-line                        # end
 bindkey "^[[3~" delete-char                       # delete
 
 alias cat='bat'
-alias ls='eza'
-alias l='eza -F auto'
-alias ll='eza -alhF auto'
-alias lld='eza -alhF auto --sort date --group-directories-first'
+alias ls='eza --icons=auto'
+alias l='eza -F auto --icons=auto'
+alias ll='eza -alhF auto --icons=auto'
+alias lld='eza -alhF auto --icons=auto --sort date --group-directories-first'
 alias kubectl='kubecolor'
+export BAT_THEME='Catppuccin Mocha'
 
 ### Added by Zinit's installer
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
@@ -142,10 +150,16 @@ export FZF_DEFAULT_OPTS="--height 40% --layout=reverse --border --inline-info"
 export FZF_DEFAULT_COMMAND="fd --type f --hidden --follow --exclude .git"
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 export FZF_ALT_C_COMMAND="fd --type d --hidden --follow --exclude .git"
+export _ZO_FZF_OPTS='--height=60% --border'
 
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' list-colors 'di=34:ln=35:so=32:pi=33:ex=31:bd=34;46:cd=34;43:su=30;41:sg=30;46:tw=30;42:ow=34;42:st=37;44'
 zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
 zstyle ':fzf-tab:complete:cat:*' fzf-preview 'bat --color=always --style=plain $realpath'
+zstyle ':fzf-tab:complete:kill:*' fzf-preview 'ps -p $word -o pid,comm,args'
+zstyle ':fzf-tab:complete:git-checkout:*' fzf-preview 'git log -1 --oneline --decorate $word 2>/dev/null'
+zstyle ':fzf-tab:complete:git-switch:*' fzf-preview 'git log -1 --oneline --decorate $word 2>/dev/null'
 zstyle ':fzf-tab:*' fzf-flags --height=60% --border --bind=tab:accept
 
 # Exit code styling for bric3/nice-exit-code
@@ -153,6 +167,7 @@ export ZSH_PROMPT_EXIT_SIGNAL_PREFIX=""
 export ZSH_PROMPT_EXIT_SIGNAL_SUFFIX=""
 
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#6c707e'
 
 forgit_add=fga
 forgit_checkout_commit=fgco

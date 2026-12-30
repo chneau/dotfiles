@@ -631,6 +631,7 @@ function iagy { powershell -c "irm https://antigravity.google/cli/install.ps1 | 
 function ibloodbrowser { powershell -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm https://github.com/context-dot-dev/blood-browser/releases/latest/download/install.ps1))) -AddToPath" @args }
 function ibombardier { go install github.com/codesenberg/bombardier@latest @args }
 function ibpytop { uv tool install --force bpytop @args }
+function ibroot { brew install broot @args }
 function ibun { powershell -c "irm bun.sh/install.ps1 | iex" @args }
 function iccusage { bun i -g ccusage@latest @args }
 function icf { bun i -g cf @args }
@@ -688,10 +689,12 @@ function iserve { go install github.com/chneau/serve@latest @args }
 function iskillsmattpocock { bunx skills add mattpocock/skills @args }
 function issh { ssh-keygen -t rsa -b 2048 @args }
 function istern { go install github.com/stern/stern@latest @args }
+function itealdeer { brew install tealdeer @args }
 function ituios { powershell -c "irm https://raw.githubusercontent.com/Gaurav-Gosain/tuios/main/install.ps1 | iex" @args }
 function iuv { powershell -c "irm https://astral.sh/uv/install.ps1 | iex" @args }
 function ivpn { ivpnnyr @args }
 function ix { bun install --force --global @chneau/x @args }
+function iyazi { brew install yazi @args }
 function k { kubectl @args }
 function ka { kubectl apply -f @args }
 function kak { kubectl apply -k @args }
